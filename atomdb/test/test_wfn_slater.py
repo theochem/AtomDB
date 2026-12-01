@@ -32,6 +32,7 @@ import pytest
 import numpy as np
 
 from numpy.testing import assert_almost_equal
+from scipy.integrate import trapezoid
 
 from atomdb import load
 
@@ -74,7 +75,7 @@ def test_slater_positive_definite_kinetic_energy(atom, charge, mult, answer, tol
     # get KED computed on an equally distant radial grid
     grid = sp._data.rs
     energ = sp._data.ked_tot
-    integral = np.trapz(energ, grid)
+    integral = trapezoid(energ, grid)
     assert_almost_equal(integral, answer, decimal=tol)
     # check interpolated density
     spline = sp.ked_func(spin="t")
@@ -97,7 +98,7 @@ def test_slater_atomic_density(atom, mult, num_elect):
     assert dens.shape == grid.shape
 
     # check density integrates to the number of electrons
-    assert_almost_equal(4 * np.pi * np.trapz(grid**2 * dens, grid), num_elect, decimal=3)
+    assert_almost_equal(4 * np.pi * trapezoid(grid**2 * dens, grid), num_elect, decimal=3)
 
     # check interpolated density values compared to reference values
     assert np.allclose(spline(grid), dens, atol=1e-6)
@@ -119,7 +120,7 @@ def test_slater_atomic_density_ions(atom, charge, mult, num_elect):
     assert dens.shape == grid.shape
 
     # check density integrates to the number of electrons
-    assert_almost_equal(4 * np.pi * np.trapz(grid**2 * dens, grid), num_elect, decimal=3)
+    assert_almost_equal(4 * np.pi * trapezoid(grid**2 * dens, grid), num_elect, decimal=3)
 
     # check interpolated density values compared to reference values
     assert np.allclose(spline(grid), dens, atol=1e-6)

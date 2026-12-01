@@ -30,6 +30,7 @@ import pytest
 # avoid import error on 'not dev' tests, these statements are run even when the tests are skipped
 from importlib_resources import files
 from numpy.testing import assert_allclose, assert_array_equal, assert_almost_equal, assert_equal
+from scipy.integrate import trapezoid
 import os
 
 try:
@@ -315,7 +316,7 @@ def test_eval_density_heavy_cs():
     cs = AtomicDensity("cs", data_path=TEST_DATAPATH)
     grid = np.arange(0.0, 40.0, 0.0001)
     dens = cs.eval_density(grid, mode="total")
-    assert_almost_equal(4 * np.pi * np.trapz(dens * grid**2.0, grid), 55.0, decimal=5)
+    assert_almost_equal(4 * np.pi * trapezoid(dens * grid**2.0, grid), 55.0, decimal=5)
 
 
 def test_eval_density_heavy_rn():
@@ -329,14 +330,14 @@ def test_eval_density_heavy_rn():
     rn = AtomicDensity("rn", data_path=TEST_DATAPATH)
     grid = np.arange(0.0, 40.0, 0.0001)
     dens = rn.eval_density(grid, mode="total")
-    assert_almost_equal(4 * np.pi * np.trapz(dens * grid**2.0, grid), 86, decimal=5)
+    assert_almost_equal(4 * np.pi * trapezoid(dens * grid**2.0, grid), 86, decimal=5)
 
 
 # def test_kinetic_energy_heavy_element_ce():
 #     c = AtomicDensity("ce")
 #     grid = np.arange(0.0, 25.0, 0.0001)
 #     dens = c.lagrangian_kinetic_energy(grid)
-#     assert_almost_equal(np.trapz(dens, grid), c.energy[0], decimal=3)
+#     assert_almost_equal(trapezoid(dens, grid), c.energy[0], decimal=3)
 
 
 def test_raises():
