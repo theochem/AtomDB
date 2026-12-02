@@ -40,6 +40,14 @@ TEST_DATAPATH = files("atomdb.test.data")
 TEST_DATAPATH = os.fspath(TEST_DATAPATH._paths[0])
 
 
+def test_compiled_gaussian_zero_electron_energy():
+    # zero-electron species have a scalar energy of zero
+    sp = load("H", 1, 1, dataset="gaussian", datapath=TEST_DATAPATH)
+    assert sp.nelec == 0
+    assert isinstance(sp.energy, float)
+    assert sp.energy == 0.0
+
+
 def test_compiled_gaussian_hf_data():
     ### Use Be atomic data as a test case
     sp = load("Be", 0, 1, dataset="gaussian", datapath=TEST_DATAPATH)
