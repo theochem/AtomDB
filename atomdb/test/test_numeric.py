@@ -188,6 +188,15 @@ def test_numerical_hf_density_gradient(atom, charge, mult):
     assert np.allclose(gradient[indx_radii], ref_grad[indx_radii], atol=1e-3)
 
 
+def test_numerical_hf_h_density_log_spline_second_derivative():
+    # for H the HF density is exact, rho = exp(-2r) / pi, so d^2 rho / dr^2 = 4 rho
+    sp = load("H", 0, 2, dataset="numeric", datapath=TEST_DATAPATH)
+    points = np.linspace(0.1, 10.0, 50)
+    ref_dd_dens = 4.0 * np.exp(-2.0 * points) / np.pi
+    dd_dens = sp.dens_func(spin="t", log=True)(points, deriv=2)
+    assert np.allclose(dd_dens, ref_dd_dens, rtol=1e-5, atol=0.0)
+
+
 @pytest.mark.xfail(reason="High errors in spline derivative of order 2 at intermediate distances")
 @pytest.mark.parametrize(
     "atom, charge, mult", [("H", 0, 2), ("H", -1, 1), ("Be", 0, 1), ("Cl", 0, 2), ("Ne", 0, 1)]
