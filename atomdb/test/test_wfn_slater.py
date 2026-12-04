@@ -182,7 +182,20 @@ def test_slater_h_anion_density_splines():
 
 
 @pytest.mark.parametrize(
-    "atom, charge, mult", [("H", 0, 2), ("Be", 0, 1), ("Cl", 0, 2), ("Ne", 0, 1)]
+    "atom, charge, mult",
+    [
+        ("H", 0, 2),
+        ("Be", 0, 1),
+        ("Cl", 0, 2),
+        ("Ne", 0, 1),
+        ("H", -1, 1),
+        ("He", 0, 1),
+        ("B", 0, 2),
+        ("C", 0, 3),
+        ("C", 1, 2),
+        ("C", -1, 4),
+        ("Ag", 0, 2),
+    ],
 )
 def test_slater_density_gradient_spin(atom, charge, mult):
     # load atomic and density data and get density derivative evaluated on a radial grid
