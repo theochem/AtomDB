@@ -31,6 +31,7 @@ import pytest
 import numpy as np
 
 from numpy.testing import assert_almost_equal
+from scipy.integrate import trapezoid
 
 from atomdb import load
 
@@ -155,7 +156,7 @@ def test_numerical_hf_atomic_density(atom, mult, npoints, nelec):
     if hasattr(np, "trapezoid"):
         int_density = 4.0 * np.pi * np.trapezoid(grid**2 * dens, grid)
     else:
-        int_density = 4.0 * np.pi * np.trapz(grid**2 * dens, grid)
+        int_density = 4.0 * np.pi * trapezoid(grid**2 * dens, grid)
     assert_almost_equal(int_density, nelec, decimal=2)
 
     # get density spline and check its values

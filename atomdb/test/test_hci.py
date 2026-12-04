@@ -31,6 +31,7 @@ import pytest
 import numpy as np
 
 from numpy.testing import assert_almost_equal
+from scipy.integrate import trapezoid
 
 from atomdb import load
 
@@ -78,10 +79,10 @@ def test_hci_density():
 
     # check density values
     # check the total density integrates to the number of electrons
-    assert np.allclose(4 * np.pi * np.trapz(grid**2 * sp._data.dens_tot, grid), 1, rtol=1e-2)
+    assert np.allclose(4 * np.pi * trapezoid(grid**2 * sp._data.dens_tot, grid), 1, rtol=1e-2)
 
     # check the alpha density integrates to the number of alpha electrons
-    assert np.allclose(4 * np.pi * np.trapz(grid**2 * dens_a, grid), 1, rtol=1e-2)
+    assert np.allclose(4 * np.pi * trapezoid(grid**2 * dens_a, grid), 1, rtol=1e-2)
 
     # check interpolated densities
     assert np.allclose(spline_dens(grid), sp._data.dens_tot, atol=1e-6)
