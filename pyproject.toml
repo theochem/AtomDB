@@ -62,7 +62,9 @@ Changelog = "https://github.com/theochem/atomdb/blob/main/CHANGELOG.md"
 [project.optional-dependencies]
 dev = [
     "pytest>=8.3.3",
-    "pyscf",
+    # PySCF 2.15.1 has no macOS arm64 wheel and its sdist fails to build
+    # (https://github.com/pyscf/pyscf/issues/3656)
+    "pyscf!=2.15.1",
     # "qc-gbasis@git+https://github.com/theochem/gbasis.git@master",
     "qc-gbasis",
     # "qc-grid@git+https://github.com/theochem/grid.git@master",
