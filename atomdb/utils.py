@@ -179,7 +179,10 @@ def generate_mult_csv(max_atnum=100):
     The maximum atomic number (``max_atnum``) must not exceed 100,
     which is the database's limit.
 
-    The charge range spans from ``-2`` to ``max_atnum - 1``.
+    The charge range spans from ``-2`` to ``max_atnum``.
+
+    Anions take the multiplicity of the neutral isoelectronic atom.
+    Zero-electron species have multiplicity one.
 
     Missing entries have multiplicities set to zero.
 
@@ -199,39 +202,48 @@ def generate_mult_csv(max_atnum=100):
 
     # Set limits for charge
     min_charge, max_charge = -2, max_atnum
+    charges = range(min_charge, max_charge + 1)
 
     # Create multiplicity table
-    table = np.zeros((max_atnum, 1 + max_charge - min_charge), dtype=int)
+    table = np.zeros((max_atnum, 1 + len(charges)), dtype=int)
     table[:, 0] = np.arange(1, max_atnum + 1)
     with h5.File(HDF5_NIST_FILE, "r") as f:
         # For each atnum
-        for atnum, row in enumerate(table[:, 1:]):
+        for atnum, row in enumerate(table[:, 1:], start=1):
             # For each charge
-            for col, charge in enumerate(range(min_charge, max_charge)):
+            for col, charge in enumerate(charges):
                 nelec = atnum - charge
-                # Skip zero or negative electron number
+                # Zero-electron species are singlets; stop at zero electrons
                 if nelec <= 0:
+                    if nelec == 0:
+                        row[col] = 1
                     break
-                # Check if the data exists in the H5 file
-                if charge >= 0 or nelec < 100:
-                    # Read multiplicity and energy from H5 data file
-                    elem = f[f"{atnum:03d}"][f"{nelec:03d}"]
-                    mults = elem["Multi"][...].astype(int)
-                    energies = elem["Energy"][...].astype(float)
-                    # Ensure that the data is not empty
-                    if len(mults) == 0 or len(energies) == 0:
-                        row[col] = 0
-                    else:
-                        # Write multiplicity and energy of most stable species
-                        row[col] = mults[np.argmin[energies]]
+                # Cations and neutral species are stored under their own atomic number;
+                # anions use the neutral isoelectronic atom, if it is in the H5 file
+                if charge >= 0:
+                    z = atnum
+                elif nelec < 100:
+                    z = nelec
+                else:
+                    continue
+                # Read multiplicity and energy from H5 data file
+                elem = f[f"{z:03d}"][f"{nelec:03d}"]
+                mults = elem["Multi"][...].astype(int)
+                energies = elem["Energy"][...].astype(float)
+                # Ensure that the data is not empty
+                if len(mults) == 0 or len(energies) == 0:
+                    row[col] = 0
+                else:
+                    # Write multiplicity of most stable species
+                    row[col] = mults[np.argmin(energies)]
 
     # Make header lines for CSV file
-    row_header = ["", "charge"] + [""] * table[:, 2:].shape[1]
-    col_header = ["atnum"] + list(map(str, range(min_charge, max_charge)))
+    row_header = ["Charge" if i == 3 else "" for i in range(table.shape[1])]
+    col_header = ["atnum"] + list(map(str, charges))
 
     # Write multiplicity table to CSV file
     with open(MULT_TABLE_CSV, "w", newline="") as f:
-        writer = csv.writer(f)
+        writer = csv.writer(f, lineterminator="\n")
         writer.writerow(row_header)
         writer.writerow(col_header)
         writer.writerows(table)
