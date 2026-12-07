@@ -194,10 +194,10 @@ class DensitySpline:
                 dlogy = self._obj(x, nu=1)
                 y = dlogy.flatten() * y
             elif deriv == 2:
-                # d^2(ρ(r)) = d^2(log(ρ(r))) * ρ(r) + [d(ρ(r))]^2/ρ(r)
+                # d^2(ρ(r)) = [d^2(log(ρ(r))) + (d(log(ρ(r))))^2] * ρ(r)
                 dlogy = self._obj(x, nu=1)
                 d2logy = self._obj(x, nu=2)
-                y = d2logy.flatten() * y + dlogy.flatten() ** 2 / y
+                y = (d2logy.flatten() + dlogy.flatten() ** 2) * y
         else:
             y = self._obj(x, nu=deriv)
         # Handle errors from the y = exp(log y) operation -- set NaN to zero
