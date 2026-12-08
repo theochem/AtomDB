@@ -916,13 +916,15 @@ def datafile(
         Local path to the database file of a species in the AtomDB cache
 
     """
-    elem = "[^_]" if elem is Ellipsis else element_symbol(elem)
-    charge = "[^_]" if charge is Ellipsis else f"{charge:03d}"
-    mult = "[^_]" if mult is Ellipsis else f"{mult:03d}"
-    nexc = "[^_]" if nexc is Ellipsis else f"{nexc:03d}"
+    # a field of the file name, which has no underscores or whitespace
+    wildcard = r"[^_\s]+"
+    elem = wildcard if elem is Ellipsis else element_symbol(elem)
+    charge = wildcard if charge is Ellipsis else f"{charge:03d}"
+    mult = wildcard if mult is Ellipsis else f"{mult:03d}"
+    nexc = wildcard if nexc is Ellipsis else f"{nexc:03d}"
 
     # Wildcard search for multiple species, use repodata.txt for matching
-    if "[^_]" in (elem, charge, mult, nexc):
+    if wildcard in (elem, charge, mult, nexc):
         # try to retrieve the repodata file from the remote URL
         try:
             repodata = pooch.retrieve(
@@ -937,7 +939,7 @@ def datafile(
 
         with open(repodata) as f:
             data = f.read()
-            files = re.findall(rf"\b{elem}+_{charge}+_{mult}+_{nexc}\.msg\b", data)
+            files = re.findall(rf"(?<!\S){elem}_{charge}_{mult}_{nexc}\.msg\b", data)
             species_list = []
             for file in files:
                 # try to retrieve the file from the remote URL
