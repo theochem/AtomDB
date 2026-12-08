@@ -219,7 +219,10 @@ def run(elem, charge, mult, nexc, dataset, datapath):
     d_dens_tot = data["gradient"]
 
     # Compute laplacian and kinetic energy density
-    lapl_tot = data["laplacian"]
+    # the 4th column of density.out is r^2 times the Laplacian (it is zero at r = 0)
+    lapl_tot = np.divide(
+        data["laplacian"], points**2, out=np.zeros_like(points), where=points > 0
+    )
     ked_tot = None
 
     # Compute the second derivative of the density
