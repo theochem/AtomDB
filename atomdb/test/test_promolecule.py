@@ -67,6 +67,36 @@ TEST_CASES_MAKE_PROMOLECULE = [
     pytest.param(
         {
             "atnums": [6, 6],
+            "charges": [1.0, -1.0],
+            "coords": np.asarray(
+                [
+                    [0.0, 0.0, 0.0],
+                    [0.0, 0.0, 1.0],
+                ],
+                dtype=float,
+            ),
+            "dataset": "slater",
+        },
+        id="C2 +/-1.0 float charge, default mult",
+    ),
+    pytest.param(
+        {
+            "atnums": [1, 1],
+            "charges": np.zeros(2),
+            "coords": np.asarray(
+                [
+                    [0.0, 0.0, 0.0],
+                    [0.0, 0.0, 1.0],
+                ],
+                dtype=float,
+            ),
+            "dataset": "slater",
+        },
+        id="H2 numpy float zero charges, default mult",
+    ),
+    pytest.param(
+        {
+            "atnums": [6, 6],
             "charges": [0.5, -0.5],
             "mults": [1, -1],
             "coords": np.asarray(

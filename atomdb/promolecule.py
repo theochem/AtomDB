@@ -590,6 +590,9 @@ def make_promolecule(
         charges = [0 for _ in atnums]
     elif isinstance(charges, Number):
         charges = [charges]
+    # Treat integer-valued charges such as 0.0 or np.float64(1.0) as integers. Otherwise the
+    # floor and ceiling charges below are equal and both linear-combination coefficients are 0.
+    charges = [int(charge) if float(charge).is_integer() else charge for charge in charges]
 
     # Handle default multiplicity parameters
     if mults is None:
