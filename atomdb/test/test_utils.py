@@ -25,6 +25,7 @@
 
 import pytest
 
+import atomdb.utils
 from atomdb.utils import MULTIPLICITIES
 
 
@@ -48,3 +49,14 @@ def test_mults_table():
     ]
     for atnum, charge, mult in species:
         assert MULTIPLICITIES[(atnum, charge)] == mult
+
+
+def test_generate_mult_csv(tmp_path, monkeypatch):
+    # Regenerating the table from the H5 file gives the shipped CSV file
+    shipped = atomdb.utils.MULT_TABLE_CSV
+    generated = tmp_path / "multiplicities_table.csv"
+    monkeypatch.setattr(atomdb.utils, "MULT_TABLE_CSV", str(generated))
+    atomdb.utils.generate_mult_csv()
+    with open(shipped) as f:
+        expected = f.read()
+    assert generated.read_text() == expected
