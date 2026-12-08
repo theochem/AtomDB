@@ -167,7 +167,7 @@ def eval_orbs_radial_dd_density(one_density_matrix, basis, points, transform=Non
     return output
 
 
-def eval_radial_d_density(one_density_matrix, basis, points):
+def eval_radial_d_density(one_density_matrix, basis, points, transform=None):
     """Compute the radial derivative of the density.
 
     For a set of points, compute the radial derivative of the density
@@ -181,20 +181,24 @@ def eval_radial_d_density(one_density_matrix, basis, points):
         Basis set used to evaluate the radial derivative of the density
     points : np.ndarray(N, 3)
         Set of points where the radial derivative of the density is evaluated
+    transform : np.ndarray(K_orb, K_basis), optional
+        Transformation from the basis functions to the orbitals in which
+        `one_density_matrix` is expressed (e.g. the transposed MO coefficients).
+        If None, `one_density_matrix` is in the basis of `basis`.
 
     Returns
     -------
     radial_d_density : np.ndarray(N)
         Radial derivative of the density at the set of points
     """
-    rho_grad = evaluate_density_gradient(one_density_matrix, basis, points)
+    rho_grad = evaluate_density_gradient(one_density_matrix, basis, points, transform=transform)
     # compute unitary vectors for the directions of the points
     unitvect_pts = points / np.linalg.norm(points, axis=1)[:, None]
     # compute the radial derivative of the density
     return np.einsum("ij,ij->i", unitvect_pts, rho_grad)
 
 
-def eval_radial_dd_density(one_density_matrix, basis, points):
+def eval_radial_dd_density(one_density_matrix, basis, points, transform=None):
     """Compute the radial derivative of the density.
 
     For a set of points, compute the radial derivative of the density
@@ -208,13 +212,17 @@ def eval_radial_dd_density(one_density_matrix, basis, points):
         Basis set used to evaluate the radial derivative of the density
     points : np.ndarray(N, 3)
         Set of points where the radial derivative of the density is evaluated
+    transform : np.ndarray(K_orb, K_basis), optional
+        Transformation from the basis functions to the orbitals in which
+        `one_density_matrix` is expressed (e.g. the transposed MO coefficients).
+        If None, `one_density_matrix` is in the basis of `basis`.
 
     Returns
     -------
     radial_dd_density : np.ndarray(N)
         Radial derivative of the density at the set of points
     """
-    rho_hess = evaluate_density_hessian(one_density_matrix, basis, points)
+    rho_hess = evaluate_density_hessian(one_density_matrix, basis, points, transform=transform)
     # compute unitary vectors for the directions of the points
     unitvect_pts = points / np.linalg.norm(points, axis=1)[:, None]
     # compute the radial second derivative of the density

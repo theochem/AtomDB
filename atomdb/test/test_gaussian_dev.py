@@ -156,3 +156,29 @@ def test_eval_orbs_radial_dd_density(atom):
     recov_radial_dd_rho = np.sum(radial_dd_rho_orbs, axis=0)
     # compare with the total second derivative of the density
     assert np.allclose(recov_radial_dd_rho, radial_dd_rho, rtol=1e-6)
+
+
+@pytest.mark.dev
+@pytest.mark.parametrize(
+    "atom", ["atom_018_Ar_N18_M1_uhf_def2svpd_g09.fchk", "atom_001_H_N02_M1_uhf_def2svpd_g09.fchk"]
+)
+def test_eval_radial_density_derivatives_with_transform(atom):
+    # create atomic grid from 0 to 20 bohr
+    oned = UniformInteger(npoints=100)
+    rgrid = LinearInfiniteRTransform(1e-4, 20).transform_1d_grid(oned)
+    atgrid = AtomGrid(rgrid, degrees=[10])
+
+    # load the fchk file
+    mol_data = load_one(os.path.join(TEST_DATAPATH, "gaussian", atom))
+    ao_basis = from_iodata(mol_data)
+
+    # alpha density matrix in the MO basis (as in the HCI dataset) and in the AO basis
+    coeffs_a = mol_data.mo.coeffsa
+    rdm_mo = np.diag(mol_data.mo.occsa)
+    rdm_ao = coeffs_a @ rdm_mo @ coeffs_a.T
+
+    # with the MO coefficients as transform, the MO-basis matrix gives the AO-basis result
+    for func in (eval_radial_d_density, eval_radial_dd_density):
+        ref = func(rdm_ao, ao_basis, atgrid.points)
+        result = func(rdm_mo, ao_basis, atgrid.points, transform=coeffs_a.T)
+        assert np.allclose(result, ref, rtol=1e-6, atol=1e-10)

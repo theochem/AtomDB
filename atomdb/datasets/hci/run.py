@@ -132,12 +132,12 @@ def run(elem, charge, mult, nexc, dataset, datapath):
     dens_tot = eval_dens(dm1_tot, obasis, atgrid.points, transform=mo_coeff.T)
 
     # total, spin-up orbital, and spin-down orbital first (radial) derivatives of the density
-    d_dens_tot = eval_radial_d_density(dm1_tot, obasis, atgrid.points)
+    d_dens_tot = eval_radial_d_density(dm1_tot, obasis, atgrid.points, transform=mo_coeff.T)
     orb_d_dens_up = eval_orbs_radial_d_density(dm1_up, obasis, atgrid.points, transform=mo_coeff.T)
     orb_d_dens_dn = eval_orbs_radial_d_density(dm1_dn, obasis, atgrid.points, transform=mo_coeff.T)
 
     # total, spin-up orbital, and spin-down orbital first (radial) derivatives of the density
-    dd_dens_tot = eval_radial_dd_density(dm1_tot, obasis, atgrid.points)
+    dd_dens_tot = eval_radial_dd_density(dm1_tot, obasis, atgrid.points, transform=mo_coeff.T)
     orb_dd_dens_up = eval_orbs_radial_dd_density(
         dm1_up, obasis, atgrid.points, transform=mo_coeff.T
     )
