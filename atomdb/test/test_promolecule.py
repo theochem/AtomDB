@@ -29,6 +29,7 @@ import numpy.testing as npt
 import pytest
 
 from atomdb import make_promolecule
+from atomdb.utils import DEFAULT_REMOTE
 
 TEST_DATAPATH = os.path.join(os.path.dirname(__file__), "data")
 
@@ -169,7 +170,7 @@ TEST_CASES_MAKE_PROMOLECULE = [
 
 
 @pytest.mark.parametrize("case", TEST_CASES_MAKE_PROMOLECULE)
-def test_make_promolecule(case):
+def test_make_promolecule(case, slater_datapath):
     r"""
     Test ``make_promolecule()`` function.
 
@@ -181,6 +182,12 @@ def test_make_promolecule(case):
     units = case.get("units", None)
     dataset = case.get("dataset", None)
 
+    # the slater files are not in the test data, they are downloaded from AtomDBdata
+    if dataset == "slater":
+        datapath, remotepath = slater_datapath, DEFAULT_REMOTE
+    else:
+        datapath, remotepath = TEST_DATAPATH, None
+
     promol = make_promolecule(
         atnums,
         coords,
@@ -188,8 +195,8 @@ def test_make_promolecule(case):
         mults=mults,
         units=units,
         dataset=dataset,
-        datapath=TEST_DATAPATH,
-        remotepath=None,
+        datapath=datapath,
+        remotepath=remotepath,
     )
 
     if isinstance(atnums, (Number, str)):

@@ -51,12 +51,13 @@ TEST_DATAPATH = os.fspath(TEST_DATAPATH._paths[0])
         ("Ne", 1, -128.547098079),
     ],
 )
-def test_slater_energy_especies(atom, mult, answer):
+def test_slater_energy_especies(atom, mult, answer, slater_datapath):
     # load species and check energy
-    sp = load(atom, 0, mult, dataset="slater", datapath=TEST_DATAPATH)
+    sp = load(atom, 0, mult, dataset="slater", datapath=slater_datapath)
     assert_almost_equal(sp.energy, answer, decimal=6)
 
 
+@pytest.mark.xfail(reason="ked_tot in the AtomDBdata slater files is wrong, see #162.")
 @pytest.mark.parametrize(
     "atom, charge, mult, answer, tol",
     [
@@ -69,9 +70,9 @@ def test_slater_energy_especies(atom, mult, answer):
         ("C", -1, 4, 37.708843614, 5),
     ],
 )
-def test_slater_positive_definite_kinetic_energy(atom, charge, mult, answer, tol):
+def test_slater_positive_definite_kinetic_energy(atom, charge, mult, answer, tol, slater_datapath):
     # load atomic and density data
-    sp = load(atom, charge, mult, dataset="slater", datapath=TEST_DATAPATH)
+    sp = load(atom, charge, mult, dataset="slater", datapath=slater_datapath)
     # get KED computed on an equally distant radial grid
     grid = sp._data.rs
     energ = sp._data.ked_tot
@@ -85,9 +86,9 @@ def test_slater_positive_definite_kinetic_energy(atom, charge, mult, answer, tol
 @pytest.mark.parametrize(
     "atom, mult, num_elect", [("H", 2, 1.0), ("Be", 1, 4.0), ("C", 3, 6.0), ("Ne", 1, 10.0)]
 )
-def test_slater_atomic_density(atom, mult, num_elect):
+def test_slater_atomic_density(atom, mult, num_elect, slater_datapath):
     # load Be atomic and density data
-    sp = load(atom, 0, mult, dataset="slater", datapath=TEST_DATAPATH)
+    sp = load(atom, 0, mult, dataset="slater", datapath=slater_datapath)
 
     # get radial grid points, total density, and its spline interpolation
     grid = sp._data.rs
@@ -107,9 +108,9 @@ def test_slater_atomic_density(atom, mult, num_elect):
 @pytest.mark.parametrize(
     "atom, charge, mult, num_elect", [("H", -1, 1, 2.0), ("C", -1, 4, 7.0), ("C", 1, 2, 5.0)]
 )
-def test_slater_atomic_density_ions(atom, charge, mult, num_elect):
+def test_slater_atomic_density_ions(atom, charge, mult, num_elect, slater_datapath):
     # load atomic and density data
-    sp = load(atom, charge, mult, dataset="slater", datapath=TEST_DATAPATH)
+    sp = load(atom, charge, mult, dataset="slater", datapath=slater_datapath)
 
     # get radial grid points, total density, and its spline interpolation
     grid = sp._data.rs
@@ -130,9 +131,9 @@ def test_slater_atomic_density_ions(atom, charge, mult, num_elect):
 @pytest.mark.parametrize(
     "atom, charge, mult", [("H", 0, 2), ("Be", 0, 1), ("Cl", 0, 2), ("Ne", 0, 1)]
 )
-def test_slater_atomic_density_gradient(atom, charge, mult):
+def test_slater_atomic_density_gradient(atom, charge, mult, slater_datapath):
     # load atomic and density data and get density derivative evaluated on a radial grid
-    sp = load(atom, charge, mult, dataset="slater", datapath=TEST_DATAPATH)
+    sp = load(atom, charge, mult, dataset="slater", datapath=slater_datapath)
     grid = sp._data.rs
     spline = sp.d_dens_func(spin="t")
     gradient = spline(grid)
@@ -150,12 +151,12 @@ def test_slater_atomic_density_gradient(atom, charge, mult):
 
 
 @pytest.mark.xfail(reason="Test using old data of interpolated splines.")
-def test_slater_h_anion_density_splines():
+def test_slater_h_anion_density_splines(slater_datapath):
     # load H^- atomic and density data and  get density evaluated on an equally
     # distant radial grid: np.arange(0.0, 15.0, 0.00001)
     charge = -1
     mult = 1
-    sp = load("H", charge, mult, dataset="slater", datapath=TEST_DATAPATH)
+    sp = load("H", charge, mult, dataset="slater", datapath=slater_datapath)
     grid = sp._data.rs
     dens = sp._data.dens_tot
     # check interpolated densities
@@ -197,9 +198,9 @@ def test_slater_h_anion_density_splines():
         ("Ag", 0, 2),
     ],
 )
-def test_slater_density_gradient_spin(atom, charge, mult):
+def test_slater_density_gradient_spin(atom, charge, mult, slater_datapath):
     # load atomic and density data and get density derivative evaluated on a radial grid
-    sp = load(atom, charge, mult, dataset="slater", datapath=TEST_DATAPATH)
+    sp = load(atom, charge, mult, dataset="slater", datapath=slater_datapath)
     grid = np.arange(1e-5, 15.0, 0.05)
     spline = sp.d_dens_func(spin="t")
     splinea = sp.d_dens_func(spin="a")
@@ -211,17 +212,17 @@ def test_slater_density_gradient_spin(atom, charge, mult):
     assert np.allclose(gradient_t, gradient_ab, rtol=1e-3)
 
 
-def test_slater_missing_attributes():
+def test_slater_missing_attributes(slater_datapath):
     # load He data
-    sp = load("He", 0, 1, dataset="slater", datapath=TEST_DATAPATH)
+    sp = load("He", 0, 1, dataset="slater", datapath=slater_datapath)
     # check missing attributes default to None
     assert sp.mu is None
     assert sp.eta is None
 
 
-def test_slater_orbitals_be():
+def test_slater_orbitals_be(slater_datapath):
     # Load Be data
-    sp = load("Be", 0, 1, dataset="slater", datapath=TEST_DATAPATH)
+    sp = load("Be", 0, 1, dataset="slater", datapath=slater_datapath)
 
     # check mo energy and occupation arrays
     # check array shapes
@@ -236,9 +237,9 @@ def test_slater_orbitals_be():
     assert np.allclose(sp._data.mo_occs_b, np.array([1.0, 1.0]), atol=1e-6)
 
 
-def test_slater_orbitals_ne():
+def test_slater_orbitals_ne(slater_datapath):
     # Load Ne data
-    sp = load("Ne", 0, 1, dataset="slater", datapath=TEST_DATAPATH)
+    sp = load("Ne", 0, 1, dataset="slater", datapath=slater_datapath)
 
     # check mo energy and occupation arrays
     # check array shapes
@@ -257,9 +258,9 @@ def test_slater_orbitals_ne():
     assert np.allclose(sp._data.mo_occs_a, sp._data.mo_occs_b, atol=1e-6)
 
 
-def test_slater_orbitals_h():
+def test_slater_orbitals_h(slater_datapath):
     # Load H data
-    sp = load("H", 0, 2, dataset="slater", datapath=TEST_DATAPATH)
+    sp = load("H", 0, 2, dataset="slater", datapath=slater_datapath)
 
     # check mo energy and occupation arrays
     # check array shapes
@@ -274,9 +275,9 @@ def test_slater_orbitals_h():
     assert np.allclose(sp._data.mo_occs_b, np.array([0.0]), atol=1e-6)
 
 
-def test_slater_orbitals_h_anion():
+def test_slater_orbitals_h_anion(slater_datapath):
     # Load H data
-    sp = load("H", -1, 1, dataset="slater", datapath=TEST_DATAPATH)
+    sp = load("H", -1, 1, dataset="slater", datapath=slater_datapath)
 
     # check mo energy and occupation arrays
     # check array shapes
@@ -292,9 +293,9 @@ def test_slater_orbitals_h_anion():
 
 
 @pytest.mark.xfail(reason="Test for old version of Slater dataset code.")
-def test_slater_orbitals_ag():
+def test_slater_orbitals_ag(slater_datapath):
     # Load the Ag file.
-    sp = load("Ag", 0, 2, dataset="slater", datapath=TEST_DATAPATH)
+    sp = load("Ag", 0, 2, dataset="slater", datapath=slater_datapath)
 
     # check mo energy and occupation arrays
     # check array shapes
