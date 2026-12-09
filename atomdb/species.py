@@ -818,9 +818,12 @@ def dump(*species, datapath=DEFAULT_DATAPATH):
 
     """
     for s in species:
-        fn = datafile(
-            s._data.elem, s.charge, s.mult, nexc=s.nexc, dataset=s.dataset, datapath=datapath
-        )
+        # build the local path here, `datafile` would try to download the file first
+        elem = element_symbol(s._data.elem)
+        name = f"{elem}_{s.charge:03d}_{s.mult:03d}_{s.nexc:03d}.msg"
+        db = path.join(datapath, s.dataset.lower(), "db")
+        makedirs(db, exist_ok=True)
+        fn = path.join(db, name)
         with open(fn, "wb") as f:
             f.write(packb(asdict(s._data), default=encode))
 
