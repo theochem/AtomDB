@@ -250,3 +250,21 @@ def test_make_promolecule(case, slater_datapath):
         assert np.allclose(
             abs(sum(np.sign(m) * (abs(m) - 1) for m in mults)) + 1, promol.mult(), rtol=1e-7
         )
+
+
+def test_promolecule_hessian_laplacian_h2():
+    # the slater H density is exact, rho = exp(-2r) / pi, so rho' = -2 rho and rho'' = 4 rho
+    coords = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.4]])
+    promol = make_promolecule([1, 1], coords, dataset="slater", datapath=TEST_DATAPATH)
+    points = np.array([[0.5, 0.0, 0.0], [0.0, 1.0, 0.0], [1.0, 1.0, 1.0], [0.3, -0.2, 3.0]])
+    ref_hess = np.zeros((len(points), 3, 3))
+    for coord in coords:
+        dist = points - coord
+        r = np.linalg.norm(dist, axis=1)
+        rho = np.exp(-2 * r) / np.pi
+        u = dist / r[:, None]
+        # d2rho/dxi dxj = (rho'' - rho' / r) ui uj + (rho' / r) delta_ij
+        ref_hess += (4 * rho + 2 * rho / r)[:, None, None] * u[:, :, None] * u[:, None, :]
+        ref_hess -= (2 * rho / r)[:, None, None] * np.eye(3)
+    npt.assert_allclose(promol.hessian(points), ref_hess, rtol=0, atol=1e-8)
+    npt.assert_allclose(promol.laplacian(points), np.trace(ref_hess, axis1=1, axis2=2), rtol=0, atol=1e-8)

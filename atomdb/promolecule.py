@@ -451,11 +451,12 @@ class Promolecule:
         # \sum_A c_A
         #   [d^2f_A/dx^2, d^2f_A/dxdy, d^2f_A/dxdz, d^2f_A/dydz, d^2f_A/dz]
         # where
-        #   d^2f_A/dx^2 = (d^2f_A/dr^2 - df_A/dr) (dr_A/dx)^2 + shift
-        #   d^2f_A/dxdy = (d^2f_A/dr^2 - df_A/dr) d^r_A/dx d^r_A/dy
+        #   d^2f_A/dx^2 = (d^2f_A/dr^2 - df_A/dr / r_A) (dr_A/dx)^2 + shift
+        #   d^2f_A/dxdy = (d^2f_A/dr^2 - df_A/dr / r_A) d^r_A/dx d^r_A/dy
         interm = 0
-        for d2dens, ddens, rhess in zip(atoms_d2dens, atoms_ddens, dradii):
-            interm += (d2dens - ddens)[:, None] * rhess
+        for d2dens, ddens, coord, rhess in zip(atoms_d2dens, atoms_ddens, self.coords, dradii):
+            radii = np.linalg.norm(points - coord, axis=1)
+            interm += (d2dens - ddens / radii)[:, None] * rhess
 
         # Reconstruct the Hessian matrix
         mask = [0, 1, 2, 4, 5, 8]  # upper triangular indexes row-major order
@@ -465,7 +466,7 @@ class Promolecule:
         # Shift diagonal terms by \sum_A c_A df_A/dr |r - R_A|^(-1)
         for i in range(3):
             hess[:, i, i] += sum(
-                ddens / np.linalg.norm(points - coord)
+                ddens / np.linalg.norm(points - coord, axis=1)
                 for (ddens, coord) in zip(atoms_ddens, self.coords)
             )
         hess += hess.transpose((0, 2, 1))
@@ -503,7 +504,7 @@ class Promolecule:
             return atom.dd_dens_func(spin=spin, log=log)
 
         def shift(dens, radii):
-            return 3 * dens / np.linalg.norm(radii)
+            return 2 * dens / np.linalg.norm(radii, axis=1)
 
         # Radial derivatives of the density
         atoms_ddens = _extensive_local_property(
@@ -522,7 +523,7 @@ class Promolecule:
         )
 
         return sum(
-            d2dens - ddens + shift(ddens, points - coord)
+            d2dens + shift(ddens, points - coord)
             for (d2dens, ddens, coord) in zip(atoms_d2dens, atoms_ddens, self.coords)
         )
 
@@ -832,7 +833,7 @@ def _radial_vector_outer_triu(radii):
 
     # Define a unit vector function
     def unit_v(vector):
-        return vector / np.linalg.norm(vector)
+        return vector / np.linalg.norm(vector, axis=1)[:, None]
 
     # Store only upper triangular elements of the matrix.
     indices = [0, 1, 2, 4, 5, 8]  # row-major order (ij = 3 * i + j)
