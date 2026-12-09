@@ -30,9 +30,11 @@ import pytest
 
 import numpy as np
 
+import pooch
+
 from scipy.interpolate import CubicSpline
 
-from atomdb import load
+from atomdb import dump, load
 from atomdb.species import datafile
 
 
@@ -149,4 +151,19 @@ def test_datafile_wildcard(tmp_path, elem, charge, mult, nexc, expected):
     )
 
     assert paths == [str(db / f"{name}.msg") for name in expected]
+
+
+def test_dump_does_not_download(tmp_path, monkeypatch):
+    sp = load("Be", 0, 1, dataset="gaussian", datapath=TEST_DATAPATH, remotepath=None)
+
+    def no_download(*args, **kwargs):
+        raise AssertionError("dump tried to download a file")
+
+    with monkeypatch.context() as context:
+        context.setattr(pooch, "retrieve", no_download)
+        dump(sp, datapath=str(tmp_path))
+
+    assert (tmp_path / "gaussian" / "db" / "Be_000_001_000.msg").is_file()
+    loaded = load("Be", 0, 1, dataset="gaussian", datapath=str(tmp_path), remotepath=None)
+    assert np.allclose(loaded._data.dens_tot, sp._data.dens_tot)
 
