@@ -5,6 +5,7 @@ import os
 import pytest
 
 from atomdb import load
+from atomdb.datasets.nist.run import run
 from atomdb.utils import ANGSTROM, AMU, CMINV, EV
 
 # get test data path
@@ -159,3 +160,20 @@ def test_nist_data(case):
     for attr, value in case.items():
         data_value = getattr(sp, attr)
         assert data_value == pytest.approx(value), f"{elem} {attr} is not as expected."
+
+
+@pytest.mark.parametrize("atnum", [1, 6, 99, 100])
+def test_nist_compile_bare_nucleus(atnum, tmp_path):
+    sp = run(atnum, atnum, 1, 0, "nist", tmp_path)
+    assert sp.nelec == 0
+    assert sp.energy == 0.0
+    assert isinstance(sp.energy, float)
+    assert sp.ip is None
+
+
+def test_nist_compile_charge_missing_from_cdft_tables(tmp_path):
+    # the mu and eta tables stop at charge 98
+    sp = run("Fm", 99, 2, 0, "nist", tmp_path)
+    assert sp.nelec == 1
+    assert sp.energy < 0.0
+    assert sp.mu is None and sp.eta is None
