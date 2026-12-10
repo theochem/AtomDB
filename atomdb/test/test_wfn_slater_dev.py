@@ -37,6 +37,7 @@ try:
     from atomdb.datasets.slater.run import AtomicDensity
     from atomdb.datasets.slater.run import get_cs_occupations
     from atomdb.datasets.slater.run import load_slater_wfn
+    from atomdb.datasets.slater.run import run
 
     # get test data path
     TEST_DATAPATH = files("atomdb.test.data")
@@ -555,3 +556,11 @@ def test_parsing_slater_density_k():
 #     coeffs = np.array([-0.0016462, -0.2087639, -0.2407385, -0.1008913, 0.4844709, 0.6180159,
 #                        0.1070867])
 #     assert (abs(dy['orbitals_coeff']["4D"] - coeffs.reshape((len(coeffs), 1))) < 1e-10).all()
+
+
+def test_slater_ip_is_minus_the_homo_energy():
+    # In Ce, the 4F and 5D shells are only partly occupied and lie below the 6S orbital.
+    species = run("Ce", 0, 3, 0, "slater", TEST_DATAPATH)
+    data = species.to_dict()
+    assert_almost_equal(species.ip, -data["mo_energy_a"][data["mo_occs_a"] > 0].max())
+    assert species.ip < 0.2
