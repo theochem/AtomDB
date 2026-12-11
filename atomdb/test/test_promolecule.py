@@ -250,3 +250,19 @@ def test_make_promolecule(case, slater_datapath):
         assert np.allclose(
             abs(sum(np.sign(m) * (abs(m) - 1) for m in mults)) + 1, promol.mult(), rtol=1e-7
         )
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"charges": 0},
+        {"mults": 3},
+        {"charges": [0]},
+        {"charges": [0, 0], "mults": [3]},
+    ],
+)
+def test_make_promolecule_wrong_number_of_entries(kwargs):
+    r"""Test that ``make_promolecule()`` refuses inputs that do not give one entry per atom."""
+    coords = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]])
+    with pytest.raises(ValueError, match="one entry per atom"):
+        make_promolecule([6, 1], coords, dataset="slater", datapath=TEST_DATAPATH, **kwargs)
