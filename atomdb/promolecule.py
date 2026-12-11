@@ -233,10 +233,13 @@ class Promolecule:
     def nspin(self, p=1):
         r"""Compute the spin number of the promolecule.
 
+        The spin number is extensive, like the number of electrons: it is the sum of the
+        spin numbers of the atoms, weighted by their coefficients.
+
         Parameters
         ----------
-        p: int, default=1 (linear mean)
-            Type of mean used in the computation.
+        p: int, default=1
+            Not used. Kept so that existing calls keep working.
 
         Returns
         -------
@@ -248,15 +251,15 @@ class Promolecule:
         def f(atom):
             return atom.nspin
 
-        return _intensive_property_exclude_zero(self.atoms, self.coeffs, f, p=1)
+        return _extensive_global_property(self.atoms, self.coeffs, f)
 
     def mult(self, p=1):
         r"""Compute the multiplicity of the promolecule.
 
         Parameters
         ----------
-        p: int, default=1 (linear mean)
-            Type of mean used in the computation.
+        p: int, default=1
+            Not used. Kept so that existing calls keep working.
 
         Returns
         -------
@@ -264,7 +267,7 @@ class Promolecule:
             Multiplicity of the promolecule.
 
         """
-        return abs(self.nspin(p=1)) + 1
+        return abs(self.nspin()) + 1
 
     def ip(self, p=1):
         r"""
@@ -787,32 +790,6 @@ def _intensive_property(atoms, coeffs, f, p=1):
     # P-mean of each atom's property value
     return (sum(coeff * f(atom) ** p for atom, coeff in zip(atoms, coeffs)) / sum(coeffs)) ** (
         1 / p
-    )
-
-
-def _intensive_property_exclude_zero(atoms, coeffs, f, p=1):
-    r"""Helper function for computing intensive properties (excluding zero-electron proatoms).
-
-    Parameters
-    ----------
-    atoms: list of Species
-        Species instances.
-    coeffs: np.ndarray((N,), dtype=float)
-        Coefficients of each species.
-    f: callable
-        Property function.
-    p: int, default=1 (linear mean)
-        Type of mean used in the computation.
-
-    Returns
-    -------
-    prop: float
-        Intensive property.
-    """
-    # P-mean of each atom's property value
-    return (
-            sum(coeff * f(atom) ** p for atom, coeff in zip(atoms, coeffs) if atom.nelec != 0)
-                / sum(coeff for atom, coeff in zip(atoms, coeffs) if atom.nelec != 0) ** (1 / p)
     )
 
 
