@@ -675,6 +675,9 @@ def make_promolecule(
         nspin = np.sign(mult) * (abs(mult) - 1)
         # Get all candidates for linear combination
         species_list = load(atom, ..., ..., nexc=0, dataset=dataset, datapath=datapath)
+        # The energy is the linprog objective, so leave out species without one (e.g. some
+        # nist anions)
+        species_list = [specie for specie in species_list if specie.energy is not None]
         for specie in species_list[: len(species_list)]:
             if specie.nspin > 0:
                 specie_neg_spinpol = deepcopy(specie)
