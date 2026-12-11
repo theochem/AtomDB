@@ -250,3 +250,13 @@ def test_make_promolecule(case, slater_datapath):
         assert np.allclose(
             abs(sum(np.sign(m) * (abs(m) - 1) for m in mults)) + 1, promol.mult(), rtol=1e-7
         )
+
+
+def test_intensive_property_skips_zero_electron_center():
+    r"""A bare nucleus has no ionization potential, so it must not change the mean."""
+    coords = np.asarray([[0.0, 0.0, 0.0], [0.0, 0.0, 3.0]])
+    kwargs = {"dataset": "gaussian", "datapath": TEST_DATAPATH, "remotepath": None}
+    be = make_promolecule([4], coords[:1], charges=[0], mults=[1], **kwargs)
+    be_proton = make_promolecule([4, 1], coords, charges=[0, 1], mults=[1, 1], **kwargs)
+    for p in (1, 2):
+        npt.assert_allclose(be_proton.ip(p=p), be.ip(p=p), rtol=1e-12)

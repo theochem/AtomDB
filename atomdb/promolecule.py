@@ -768,6 +768,9 @@ def _extensive_local_property(atoms, atom_coords, coeffs, points, f, deriv=0):
 def _intensive_property(atoms, coeffs, f, p=1):
     r"""Helper function for computing intensive properties.
 
+    Species with no electrons (bare nuclei) are left out of the mean: properties such as the
+    ionization potential are not defined for them.
+
     Parameters
     ----------
     atoms: list of Species
@@ -784,8 +787,9 @@ def _intensive_property(atoms, coeffs, f, p=1):
     prop: float
         Intensive property.
     """
+    pairs = [(atom, coeff) for atom, coeff in zip(atoms, coeffs) if atom.nelec != 0]
     # P-mean of each atom's property value
-    return (sum(coeff * f(atom) ** p for atom, coeff in zip(atoms, coeffs)) / sum(coeffs)) ** (
+    return (sum(coeff * f(atom) ** p for atom, coeff in pairs) / sum(c for _, c in pairs)) ** (
         1 / p
     )
 
