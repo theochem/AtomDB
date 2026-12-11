@@ -196,6 +196,22 @@ TEST_CASES_MAKE_PROMOLECULE = [
         },
         id="LiH with zero electrons on the hydrogen center",
     ),
+    pytest.param(
+        {
+            "atnums": [3, 3],
+            "charges": [0, 0],
+            "mults": [2, 2],
+            "coords": np.asarray(
+                [
+                    [0.0, 0.0, 0.0],
+                    [0.0, 0.0, 5.0],
+                ],
+                dtype=float,
+            ),
+            "dataset": "gaussian",
+        },
+        id="Li2 with two doublet atoms",
+    ),
 ]
 
 
