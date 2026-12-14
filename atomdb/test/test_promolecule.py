@@ -182,6 +182,16 @@ TEST_CASES_MAKE_PROMOLECULE = [
     ),
     pytest.param(
         {
+            "atnums": [6],
+            "charges": [0],
+            "mults": [2.5],
+            "coords": np.asarray([[0.0, 0.0, 0.0]], dtype=float),
+            "dataset": "nist",
+        },
+        id="C floating point mult, nist has no energy for C2-",
+    ),
+    pytest.param(
+        {
             "atnums": [3, 1],
             "charges": [0, 1],
             "mults": [2, 1],
