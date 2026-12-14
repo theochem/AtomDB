@@ -262,6 +262,14 @@ def test_make_promolecule(case, slater_datapath):
         )
 
 
+def test_intensive_property_skips_zero_electron_center():
+    r"""A bare nucleus has no ionization potential, so it must not change the mean."""
+    coords = np.asarray([[0.0, 0.0, 0.0], [0.0, 0.0, 3.0]])
+    kwargs = {"dataset": "gaussian", "datapath": TEST_DATAPATH, "remotepath": None}
+    be = make_promolecule([4], coords[:1], charges=[0], mults=[1], **kwargs)
+    be_proton = make_promolecule([4, 1], coords, charges=[0, 1], mults=[1, 1], **kwargs)
+    for p in (1, 2):
+        npt.assert_allclose(be_proton.ip(p=p), be.ip(p=p), rtol=1e-12)
 @pytest.mark.parametrize(
     "kwargs",
     [
@@ -271,6 +279,8 @@ def test_make_promolecule(case, slater_datapath):
         {"charges": [0, 0], "mults": [3]},
     ],
 )
+
+
 def test_make_promolecule_wrong_number_of_entries(kwargs):
     r"""Test that ``make_promolecule()`` refuses inputs that do not give one entry per atom."""
     coords = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]])
