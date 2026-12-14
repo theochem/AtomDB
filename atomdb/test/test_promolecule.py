@@ -225,6 +225,9 @@ def test_make_promolecule(case, slater_datapath):
     # the slater files are not in the test data, they are downloaded from AtomDBdata
     if dataset == "slater":
         datapath, remotepath = slater_datapath, DEFAULT_REMOTE
+    elif dataset == "gaussian":
+        # some gaussian files (e.g. neutral Li) are downloaded from AtomDBdata into the test data
+        datapath, remotepath = TEST_DATAPATH, DEFAULT_REMOTE
     else:
         datapath, remotepath = TEST_DATAPATH, None
 
