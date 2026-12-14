@@ -683,7 +683,9 @@ def make_promolecule(
         nelec = atnum - charge
         nspin = np.sign(mult) * (abs(mult) - 1)
         # Get all candidates for linear combination
-        species_list = load(atom, ..., ..., nexc=0, dataset=dataset, datapath=datapath)
+        species_list = load(
+            atom, ..., ..., nexc=0, dataset=dataset, datapath=datapath, remotepath=remotepath
+        )
         # The energy is the linprog objective, so leave out species without one (e.g. some
         # nist anions)
         species_list = [specie for specie in species_list if specie.energy is not None]

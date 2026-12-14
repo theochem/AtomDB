@@ -28,7 +28,7 @@ import numpy as np
 import numpy.testing as npt
 import pytest
 
-from atomdb import make_promolecule
+from atomdb import make_promolecule, species
 from atomdb.utils import DEFAULT_REMOTE
 
 TEST_DATAPATH = os.path.join(os.path.dirname(__file__), "data")
@@ -241,6 +241,9 @@ def test_make_promolecule(case, slater_datapath):
     # the slater files are not in the test data, they are downloaded from AtomDBdata
     if dataset == "slater":
         datapath, remotepath = slater_datapath, DEFAULT_REMOTE
+    elif dataset == "gaussian":
+        # some gaussian files (e.g. neutral Li) are downloaded from AtomDBdata into the test data
+        datapath, remotepath = TEST_DATAPATH, DEFAULT_REMOTE
     else:
         datapath, remotepath = TEST_DATAPATH, None
 
@@ -302,3 +305,19 @@ def test_make_promolecule_wrong_number_of_entries(kwargs):
     coords = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]])
     with pytest.raises(ValueError, match="one entry per atom"):
         make_promolecule([6, 1], coords, dataset="slater", datapath=TEST_DATAPATH, **kwargs)
+
+
+def test_make_promolecule_linear_combination_uses_remotepath(monkeypatch):
+    r"""The species for a fractional multiplicity must come from ``remotepath`` too."""
+    urls = []
+    retrieve = species.pooch.retrieve
+
+    def spy(url, *args, **kwargs):
+        urls.append(url)
+        return retrieve(url, *args, **kwargs)
+
+    monkeypatch.setattr(species.pooch, "retrieve", spy)
+    kwargs = {"dataset": "nist", "datapath": TEST_DATAPATH, "remotepath": None}
+    promol = make_promolecule([6], [[0.0, 0.0, 0.0]], charges=[0], mults=[2.5], **kwargs)
+    npt.assert_allclose(promol.nspin(), 1.5)
+    assert urls and not any(url.startswith(DEFAULT_REMOTE) for url in urls)
