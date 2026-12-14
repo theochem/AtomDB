@@ -119,6 +119,10 @@ def get_energy(atnum, nelec, ip, datafile):
     charge = atnum - nelec
     hdf5_path = os.path.join(MODULE_DATAPATH, datafile)
 
+    # A bare nucleus has no electrons, so its energy is zero (not in the H5 file)
+    if nelec == 0:
+        return 0.0
+
     # Return None for dianions (charge = -2)
     if charge == -2:
         return default_energy
@@ -193,12 +197,16 @@ def run(elem, charge, mult, nexc, dataset, datapath):
     table_etas = data[tabid[2] :]
     table_etas = [row for row in table_etas if len(row[1]) > 0]
     # Get property at table(atnum, charge); convert to Hartree
-    colid = table_ips[0].index(str(charge))
-    ip = float(table_ips[atnum][colid]) * EV if len(table_ips[atnum][colid]) > 1 else None
-    colid = table_mus[0].index(str(charge))
-    mu = float(table_mus[atnum][colid]) * EV if len(table_mus[atnum][colid]) > 1 else None
-    colid = table_etas[0].index(str(charge))
-    eta = float(table_etas[atnum][colid]) * EV if len(table_etas[atnum][colid]) > 1 else None
+    def get_property(table):
+        # the tables do not have a column for the highest charges
+        if str(charge) not in table[0]:
+            return None
+        value = table[atnum][table[0].index(str(charge))]
+        return float(value) * EV if len(value) > 1 else None
+
+    ip = get_property(table_ips)
+    mu = get_property(table_mus)
+    eta = get_property(table_etas)
 
     # Get the ground state energy from NIST database_beta_1.3.0.h5.
     energy = get_energy(atnum, nelec, ip, "database_beta_1.3.0.h5")
