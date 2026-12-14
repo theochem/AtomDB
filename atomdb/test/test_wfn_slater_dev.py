@@ -558,9 +558,41 @@ def test_parsing_slater_density_k():
 #     assert (abs(dy['orbitals_coeff']["4D"] - coeffs.reshape((len(coeffs), 1))) < 1e-10).all()
 
 
-def test_slater_ip_is_minus_the_homo_energy():
+# Ce Slater data with only the first basis function of each block kept: the ionization
+# potential depends on the orbital energies and occupations, not on the expansion.
+CE_SLATER = """\
+      CERIUM   [XE]6S(2)5D(1)4F(1), 1G
+      CHARGE = 58.000000
+      SYMMETRY SPECIES               S     P     D     F
+      NUMBER OF BASIS FUNCTIONS     13    10     9     6
+      NUMBER OF CLOSED SHELLS        6     4     2     0
+      NUMBER OF OPEN SHELLS          0     0     1     1
+      OPEN SHELL OCCUPATION NUMBER   0     0     1     1
+   E = -8566.872534154
+   T =  8566.872517249     V =-17133.745051403     V/T =    -2.000000002
+  ORBITAL ENERGIES AND EXPANSION COEFFICIENTS
+        S                    1S             2S             3S             4S             5S             6S
+  BASIS/ORB.ENERGY    -1423.1026566   -225.2527451    -50.0772392    -10.8069844     -1.7493739     -0.1713884
+  1S       76.035150      0.0376052      0.0107790     -0.0044017      0.0008657     -0.0006832      0.0000765
+        P                    2P             3P             4P             5P
+  BASIS/ORB.ENERGY     -212.6180420    -44.5502668     -8.6505060     -1.0737931
+  2P       48.894058      0.0187269     -0.0066093      0.0033058     -0.0015015
+        D                    3D             4D             5D
+  BASIS/ORB.ENERGY      -34.3838920     -4.8145038     -0.2979089
+  3D       34.797518      0.0070376     -0.0025580      0.0009051
+        F                    4F
+  BASIS/ORB.ENERGY       -0.7131229
+  4F       17.373634      0.0177006
+"""  # noqa: E501
+
+
+def test_slater_ip_is_minus_the_homo_energy(tmp_path):
     # In Ce, the 4F and 5D shells are only partly occupied and lie below the 6S orbital.
-    species = run("Ce", 0, 3, 0, "slater", TEST_DATAPATH)
+    raw = tmp_path / "slater" / "raw" / "neutral"
+    raw.mkdir(parents=True)
+    (raw / "ce.slater").write_text(CE_SLATER)
+
+    species = run("Ce", 0, 3, 0, "slater", str(tmp_path))
     data = species.to_dict()
     assert_almost_equal(species.ip, -data["mo_energy_a"][data["mo_occs_a"] > 0].max())
     assert species.ip < 0.2
