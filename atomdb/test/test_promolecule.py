@@ -182,6 +182,16 @@ TEST_CASES_MAKE_PROMOLECULE = [
     ),
     pytest.param(
         {
+            "atnums": [6],
+            "charges": [0],
+            "mults": [2.5],
+            "coords": np.asarray([[0.0, 0.0, 0.0]], dtype=float),
+            "dataset": "nist",
+        },
+        id="C floating point mult, nist has no energy for C2-",
+    ),
+    pytest.param(
+        {
             "atnums": [3, 1],
             "charges": [0, 1],
             "mults": [2, 1],
@@ -260,3 +270,19 @@ def test_intensive_property_skips_zero_electron_center():
     be_proton = make_promolecule([4, 1], coords, charges=[0, 1], mults=[1, 1], **kwargs)
     for p in (1, 2):
         npt.assert_allclose(be_proton.ip(p=p), be.ip(p=p), rtol=1e-12)
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"charges": 0},
+        {"mults": 3},
+        {"charges": [0]},
+        {"charges": [0, 0], "mults": [3]},
+    ],
+)
+
+
+def test_make_promolecule_wrong_number_of_entries(kwargs):
+    r"""Test that ``make_promolecule()`` refuses inputs that do not give one entry per atom."""
+    coords = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]])
+    with pytest.raises(ValueError, match="one entry per atom"):
+        make_promolecule([6, 1], coords, dataset="slater", datapath=TEST_DATAPATH, **kwargs)
