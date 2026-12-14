@@ -169,6 +169,18 @@ Has items ``(atnum, charge): Tuple[int, int]``.
 """
 
 
+# Ground-state multiplicities of cations that have no levels in database_beta_1.3.0.h5,
+# from the leading term of their lowest level in the NIST Atomic Spectra Database (issue #75)
+MISSING_NIST_MULTIPLICITIES = {
+    (59, 1): 5,  # Pr+  5I
+    (65, 1): 7,  # Tb+  7H
+    (66, 1): 6,  # Dy+  6I
+    (67, 1): 5,  # Ho+  5I
+    (68, 1): 4,  # Er+  4H
+    (69, 1): 3,  # Tm+  3F
+}
+
+
 def generate_mult_csv(max_atnum=100):
     r"""
     Write a table of multiplicities to a CSV file.
@@ -232,7 +244,7 @@ def generate_mult_csv(max_atnum=100):
                 energies = elem["Energy"][...].astype(float)
                 # Ensure that the data is not empty
                 if len(mults) == 0 or len(energies) == 0:
-                    row[col] = 0
+                    row[col] = MISSING_NIST_MULTIPLICITIES.get((atnum, charge), 0)
                 else:
                     # Write multiplicity of most stable species
                     row[col] = mults[np.argmin(energies)]
