@@ -29,6 +29,7 @@ import numpy.testing as npt
 import pytest
 
 from atomdb import make_promolecule
+from atomdb.utils import DEFAULT_REMOTE
 
 TEST_DATAPATH = os.path.join(os.path.dirname(__file__), "data")
 
@@ -62,6 +63,36 @@ TEST_CASES_MAKE_PROMOLECULE = [
             "dataset": "slater",
         },
         id="C2 +/-1 charge, default mult",
+    ),
+    pytest.param(
+        {
+            "atnums": [6, 6],
+            "charges": [1.0, -1.0],
+            "coords": np.asarray(
+                [
+                    [0.0, 0.0, 0.0],
+                    [0.0, 0.0, 1.0],
+                ],
+                dtype=float,
+            ),
+            "dataset": "slater",
+        },
+        id="C2 +/-1.0 float charge, default mult",
+    ),
+    pytest.param(
+        {
+            "atnums": [1, 1],
+            "charges": np.zeros(2),
+            "coords": np.asarray(
+                [
+                    [0.0, 0.0, 0.0],
+                    [0.0, 0.0, 1.0],
+                ],
+                dtype=float,
+            ),
+            "dataset": "slater",
+        },
+        id="H2 numpy float zero charges, default mult",
     ),
     pytest.param(
         {
@@ -151,6 +182,16 @@ TEST_CASES_MAKE_PROMOLECULE = [
     ),
     pytest.param(
         {
+            "atnums": [6],
+            "charges": [0],
+            "mults": [2.5],
+            "coords": np.asarray([[0.0, 0.0, 0.0]], dtype=float),
+            "dataset": "nist",
+        },
+        id="C floating point mult, nist has no energy for C2-",
+    ),
+    pytest.param(
+        {
             "atnums": [3, 1],
             "charges": [0, 1],
             "mults": [2, 1],
@@ -169,7 +210,7 @@ TEST_CASES_MAKE_PROMOLECULE = [
 
 
 @pytest.mark.parametrize("case", TEST_CASES_MAKE_PROMOLECULE)
-def test_make_promolecule(case):
+def test_make_promolecule(case, slater_datapath):
     r"""
     Test ``make_promolecule()`` function.
 
@@ -181,6 +222,12 @@ def test_make_promolecule(case):
     units = case.get("units", None)
     dataset = case.get("dataset", None)
 
+    # the slater files are not in the test data, they are downloaded from AtomDBdata
+    if dataset == "slater":
+        datapath, remotepath = slater_datapath, DEFAULT_REMOTE
+    else:
+        datapath, remotepath = TEST_DATAPATH, None
+
     promol = make_promolecule(
         atnums,
         coords,
@@ -188,8 +235,8 @@ def test_make_promolecule(case):
         mults=mults,
         units=units,
         dataset=dataset,
-        datapath=TEST_DATAPATH,
-        remotepath=None,
+        datapath=datapath,
+        remotepath=remotepath,
     )
 
     if isinstance(atnums, (Number, str)):
@@ -215,10 +262,28 @@ def test_make_promolecule(case):
         )
 
 
-def test_promolecule_hessian_laplacian_h2():
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"charges": 0},
+        {"mults": 3},
+        {"charges": [0]},
+        {"charges": [0, 0], "mults": [3]},
+    ],
+)
+def test_make_promolecule_wrong_number_of_entries(kwargs):
+    r"""Test that ``make_promolecule()`` refuses inputs that do not give one entry per atom."""
+    coords = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]])
+    with pytest.raises(ValueError, match="one entry per atom"):
+        make_promolecule([6, 1], coords, dataset="slater", datapath=TEST_DATAPATH, **kwargs)
+
+
+def test_promolecule_hessian_laplacian_h2(slater_datapath):
     # the slater H density is exact, rho = exp(-2r) / pi, so rho' = -2 rho and rho'' = 4 rho
     coords = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 1.4]])
-    promol = make_promolecule([1, 1], coords, dataset="slater", datapath=TEST_DATAPATH)
+    promol = make_promolecule(
+        [1, 1], coords, dataset="slater", datapath=slater_datapath, remotepath=DEFAULT_REMOTE
+    )
     points = np.array([[0.5, 0.0, 0.0], [0.0, 1.0, 0.0], [1.0, 1.0, 1.0], [0.3, -0.2, 3.0]])
     ref_hess = np.zeros((len(points), 3, 3))
     for coord in coords:
@@ -230,4 +295,6 @@ def test_promolecule_hessian_laplacian_h2():
         ref_hess += (4 * rho + 2 * rho / r)[:, None, None] * u[:, :, None] * u[:, None, :]
         ref_hess -= (2 * rho / r)[:, None, None] * np.eye(3)
     npt.assert_allclose(promol.hessian(points), ref_hess, rtol=0, atol=1e-8)
-    npt.assert_allclose(promol.laplacian(points), np.trace(ref_hess, axis1=1, axis2=2), rtol=0, atol=1e-8)
+    npt.assert_allclose(
+        promol.laplacian(points), np.trace(ref_hess, axis1=1, axis2=2), rtol=0, atol=1e-8
+    )

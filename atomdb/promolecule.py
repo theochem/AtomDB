@@ -591,6 +591,9 @@ def make_promolecule(
         charges = [0 for _ in atnums]
     elif isinstance(charges, Number):
         charges = [charges]
+    # Treat integer-valued charges such as 0.0 or np.float64(1.0) as integers. Otherwise the
+    # floor and ceiling charges below are equal and both linear-combination coefficients are 0.
+    charges = [int(charge) if float(charge).is_integer() else charge for charge in charges]
 
     # Handle default multiplicity parameters
     if mults is None:
@@ -602,6 +605,12 @@ def make_promolecule(
             mults = [None for _ in atnums]
     elif isinstance(mults, Number):
         mults = [mults]
+    # The loop below zips these lists, which would silently drop atoms if one of them is shorter
+    if not len(atnums) == len(coords) == len(charges) == len(mults):
+        raise ValueError(
+            "`atnums`, `coords`, `charges` and `mults` must have one entry per atom; got "
+            f"{len(atnums)}, {len(coords)}, {len(charges)} and {len(mults)} entries"
+        )
 
     # Construct linear combination of species
     promol = Promolecule()
@@ -673,6 +682,9 @@ def make_promolecule(
         nspin = np.sign(mult) * (abs(mult) - 1)
         # Get all candidates for linear combination
         species_list = load(atom, ..., ..., nexc=0, dataset=dataset, datapath=datapath)
+        # The energy is the linprog objective, so leave out species without one (e.g. some
+        # nist anions)
+        species_list = [specie for specie in species_list if specie.energy is not None]
         for specie in species_list[: len(species_list)]:
             if specie.nspin > 0:
                 specie_neg_spinpol = deepcopy(specie)

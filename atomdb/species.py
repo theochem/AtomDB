@@ -818,9 +818,12 @@ def dump(*species, datapath=DEFAULT_DATAPATH):
 
     """
     for s in species:
-        fn = datafile(
-            s._data.elem, s.charge, s.mult, nexc=s.nexc, dataset=s.dataset, datapath=datapath
-        )
+        # build the local path here, `datafile` would try to download the file first
+        elem = element_symbol(s._data.elem)
+        name = f"{elem}_{s.charge:03d}_{s.mult:03d}_{s.nexc:03d}.msg"
+        db = path.join(datapath, s.dataset.lower(), "db")
+        makedirs(db, exist_ok=True)
+        fn = path.join(db, name)
         with open(fn, "wb") as f:
             f.write(packb(asdict(s._data), default=encode))
 
@@ -916,13 +919,15 @@ def datafile(
         Local path to the database file of a species in the AtomDB cache
 
     """
-    elem = "[^_]" if elem is Ellipsis else element_symbol(elem)
-    charge = "[^_]" if charge is Ellipsis else f"{charge:03d}"
-    mult = "[^_]" if mult is Ellipsis else f"{mult:03d}"
-    nexc = "[^_]" if nexc is Ellipsis else f"{nexc:03d}"
+    # a field of the file name, which has no underscores or whitespace
+    wildcard = r"[^_\s]+"
+    elem = wildcard if elem is Ellipsis else element_symbol(elem)
+    charge = wildcard if charge is Ellipsis else f"{charge:03d}"
+    mult = wildcard if mult is Ellipsis else f"{mult:03d}"
+    nexc = wildcard if nexc is Ellipsis else f"{nexc:03d}"
 
     # Wildcard search for multiple species, use repodata.txt for matching
-    if "[^_]" in (elem, charge, mult, nexc):
+    if wildcard in (elem, charge, mult, nexc):
         # try to retrieve the repodata file from the remote URL
         try:
             repodata = pooch.retrieve(
@@ -937,7 +942,7 @@ def datafile(
 
         with open(repodata) as f:
             data = f.read()
-            files = re.findall(rf"\b{elem}+_{charge}+_{mult}+_{nexc}\.msg\b", data)
+            files = re.findall(rf"(?<!\S){elem}_{charge}_{mult}_{nexc}\.msg\b", data)
             species_list = []
             for file in files:
                 # try to retrieve the file from the remote URL

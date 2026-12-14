@@ -30,9 +30,12 @@ import pytest
 
 import numpy as np
 
+import pooch
+
 from scipy.interpolate import CubicSpline
 
-from atomdb import load
+from atomdb import dump, load
+from atomdb.species import datafile
 
 
 # get test data path
@@ -124,3 +127,43 @@ def test_dd_dens_func():
     test_dd_dens = spline_dd_dens_m(points)
 
     assert np.allclose(test_dd_dens, expected_dd_dens, rtol=1e-6)
+
+
+@pytest.mark.parametrize(
+    "elem, charge, mult, nexc, expected",
+    [
+        (..., 0, ..., 0, ["Be_000_001_000", "C_000_003_000"]),
+        (..., 1, 2, 0, ["C_001_002_000"]),
+        ("C", ..., ..., 0, ["C_000_003_000", "C_001_002_000", "C_-01_004_000"]),
+        ("C", 0, 3, ..., ["C_000_003_000"]),
+    ],
+)
+def test_datafile_wildcard(tmp_path, elem, charge, mult, nexc, expected):
+    # write an index in the format of the dataset repository: hash and file name
+    names = ["Be_000_001_000", "C_000_003_000", "C_001_002_000", "C_-01_004_000"]
+    db = tmp_path / "slater" / "db"
+    db.mkdir(parents=True)
+    (db / "repo_data.txt").write_text("".join(f"0a1b2c  {name}.msg\n" for name in names))
+
+    # without a remote the local index is used and local paths are returned
+    paths = datafile(
+        elem, charge, mult, nexc=nexc, dataset="slater", datapath=str(tmp_path), remotepath=None
+    )
+
+    assert paths == [str(db / f"{name}.msg") for name in expected]
+
+
+def test_dump_does_not_download(tmp_path, monkeypatch):
+    sp = load("Be", 0, 1, dataset="gaussian", datapath=TEST_DATAPATH, remotepath=None)
+
+    def no_download(*args, **kwargs):
+        raise AssertionError("dump tried to download a file")
+
+    with monkeypatch.context() as context:
+        context.setattr(pooch, "retrieve", no_download)
+        dump(sp, datapath=str(tmp_path))
+
+    assert (tmp_path / "gaussian" / "db" / "Be_000_001_000.msg").is_file()
+    loaded = load("Be", 0, 1, dataset="gaussian", datapath=str(tmp_path), remotepath=None)
+    assert np.allclose(loaded._data.dens_tot, sp._data.dens_tot)
+
