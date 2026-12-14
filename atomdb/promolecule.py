@@ -604,6 +604,12 @@ def make_promolecule(
             mults = [None for _ in atnums]
     elif isinstance(mults, Number):
         mults = [mults]
+    # The loop below zips these lists, which would silently drop atoms if one of them is shorter
+    if not len(atnums) == len(coords) == len(charges) == len(mults):
+        raise ValueError(
+            "`atnums`, `coords`, `charges` and `mults` must have one entry per atom; got "
+            f"{len(atnums)}, {len(coords)}, {len(charges)} and {len(mults)} entries"
+        )
 
     # Construct linear combination of species
     promol = Promolecule()
