@@ -233,10 +233,13 @@ class Promolecule:
     def nspin(self, p=1):
         r"""Compute the spin number of the promolecule.
 
+        The spin number is extensive, like the number of electrons: it is the sum of the
+        spin numbers of the atoms, weighted by their coefficients.
+
         Parameters
         ----------
-        p: int, default=1 (linear mean)
-            Type of mean used in the computation.
+        p: int, default=1
+            Not used. Kept so that existing calls keep working.
 
         Returns
         -------
@@ -248,15 +251,15 @@ class Promolecule:
         def f(atom):
             return atom.nspin
 
-        return _intensive_property_exclude_zero(self.atoms, self.coeffs, f, p=1)
+        return _extensive_global_property(self.atoms, self.coeffs, f)
 
     def mult(self, p=1):
         r"""Compute the multiplicity of the promolecule.
 
         Parameters
         ----------
-        p: int, default=1 (linear mean)
-            Type of mean used in the computation.
+        p: int, default=1
+            Not used. Kept so that existing calls keep working.
 
         Returns
         -------
@@ -264,7 +267,7 @@ class Promolecule:
             Multiplicity of the promolecule.
 
         """
-        return abs(self.nspin(p=1)) + 1
+        return abs(self.nspin()) + 1
 
     def ip(self, p=1):
         r"""
@@ -681,7 +684,9 @@ def make_promolecule(
         nelec = atnum - charge
         nspin = np.sign(mult) * (abs(mult) - 1)
         # Get all candidates for linear combination
-        species_list = load(atom, ..., ..., nexc=0, dataset=dataset, datapath=datapath)
+        species_list = load(
+            atom, ..., ..., nexc=0, dataset=dataset, datapath=datapath, remotepath=remotepath
+        )
         # The energy is the linprog objective, so leave out species without one (e.g. some
         # nist anions)
         species_list = [specie for specie in species_list if specie.energy is not None]
@@ -778,6 +783,9 @@ def _extensive_local_property(atoms, atom_coords, coeffs, points, f, deriv=0):
 def _intensive_property(atoms, coeffs, f, p=1):
     r"""Helper function for computing intensive properties.
 
+    Species with no electrons (bare nuclei) are left out of the mean: properties such as the
+    ionization potential are not defined for them.
+
     Parameters
     ----------
     atoms: list of Species
@@ -794,35 +802,10 @@ def _intensive_property(atoms, coeffs, f, p=1):
     prop: float
         Intensive property.
     """
+    pairs = [(atom, coeff) for atom, coeff in zip(atoms, coeffs) if atom.nelec != 0]
     # P-mean of each atom's property value
-    return (sum(coeff * f(atom) ** p for atom, coeff in zip(atoms, coeffs)) / sum(coeffs)) ** (
+    return (sum(coeff * f(atom) ** p for atom, coeff in pairs) / sum(c for _, c in pairs)) ** (
         1 / p
-    )
-
-
-def _intensive_property_exclude_zero(atoms, coeffs, f, p=1):
-    r"""Helper function for computing intensive properties (excluding zero-electron proatoms).
-
-    Parameters
-    ----------
-    atoms: list of Species
-        Species instances.
-    coeffs: np.ndarray((N,), dtype=float)
-        Coefficients of each species.
-    f: callable
-        Property function.
-    p: int, default=1 (linear mean)
-        Type of mean used in the computation.
-
-    Returns
-    -------
-    prop: float
-        Intensive property.
-    """
-    # P-mean of each atom's property value
-    return (
-            sum(coeff * f(atom) ** p for atom, coeff in zip(atoms, coeffs) if atom.nelec != 0)
-                / sum(coeff for atom, coeff in zip(atoms, coeffs) if atom.nelec != 0) ** (1 / p)
     )
 
 

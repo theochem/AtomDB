@@ -28,7 +28,7 @@ import numpy as np
 import numpy.testing as npt
 import pytest
 
-from atomdb import make_promolecule
+from atomdb import make_promolecule, species
 from atomdb.utils import DEFAULT_REMOTE
 
 TEST_DATAPATH = os.path.join(os.path.dirname(__file__), "data")
@@ -206,6 +206,22 @@ TEST_CASES_MAKE_PROMOLECULE = [
         },
         id="LiH with zero electrons on the hydrogen center",
     ),
+    pytest.param(
+        {
+            "atnums": [3, 3],
+            "charges": [0, 0],
+            "mults": [2, 2],
+            "coords": np.asarray(
+                [
+                    [0.0, 0.0, 0.0],
+                    [0.0, 0.0, 5.0],
+                ],
+                dtype=float,
+            ),
+            "dataset": "gaussian",
+        },
+        id="Li2 with two doublet atoms",
+    ),
 ]
 
 
@@ -225,6 +241,9 @@ def test_make_promolecule(case, slater_datapath):
     # the slater files are not in the test data, they are downloaded from AtomDBdata
     if dataset == "slater":
         datapath, remotepath = slater_datapath, DEFAULT_REMOTE
+    elif dataset == "gaussian":
+        # some gaussian files (e.g. neutral Li) are downloaded from AtomDBdata into the test data
+        datapath, remotepath = TEST_DATAPATH, DEFAULT_REMOTE
     else:
         datapath, remotepath = TEST_DATAPATH, None
 
@@ -262,6 +281,14 @@ def test_make_promolecule(case, slater_datapath):
         )
 
 
+def test_intensive_property_skips_zero_electron_center():
+    r"""A bare nucleus has no ionization potential, so it must not change the mean."""
+    coords = np.asarray([[0.0, 0.0, 0.0], [0.0, 0.0, 3.0]])
+    kwargs = {"dataset": "gaussian", "datapath": TEST_DATAPATH, "remotepath": None}
+    be = make_promolecule([4], coords[:1], charges=[0], mults=[1], **kwargs)
+    be_proton = make_promolecule([4, 1], coords, charges=[0, 1], mults=[1, 1], **kwargs)
+    for p in (1, 2):
+        npt.assert_allclose(be_proton.ip(p=p), be.ip(p=p), rtol=1e-12)
 @pytest.mark.parametrize(
     "kwargs",
     [
@@ -271,6 +298,8 @@ def test_make_promolecule(case, slater_datapath):
         {"charges": [0, 0], "mults": [3]},
     ],
 )
+
+
 def test_make_promolecule_wrong_number_of_entries(kwargs):
     r"""Test that ``make_promolecule()`` refuses inputs that do not give one entry per atom."""
     coords = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]])
@@ -298,3 +327,19 @@ def test_promolecule_hessian_laplacian_h2(slater_datapath):
     npt.assert_allclose(
         promol.laplacian(points), np.trace(ref_hess, axis1=1, axis2=2), rtol=0, atol=1e-8
     )
+
+
+def test_make_promolecule_linear_combination_uses_remotepath(monkeypatch):
+    r"""The species for a fractional multiplicity must come from ``remotepath`` too."""
+    urls = []
+    retrieve = species.pooch.retrieve
+
+    def spy(url, *args, **kwargs):
+        urls.append(url)
+        return retrieve(url, *args, **kwargs)
+
+    monkeypatch.setattr(species.pooch, "retrieve", spy)
+    kwargs = {"dataset": "nist", "datapath": TEST_DATAPATH, "remotepath": None}
+    promol = make_promolecule([6], [[0.0, 0.0, 0.0]], charges=[0], mults=[2.5], **kwargs)
+    npt.assert_allclose(promol.nspin(), 1.5)
+    assert urls and not any(url.startswith(DEFAULT_REMOTE) for url in urls)

@@ -1134,7 +1134,7 @@ def run(elem, charge, mult, nexc, dataset, datapath):
         dispersion = {"C6": atom.c6}
 
     # Conceptual-DFT properties (WIP)
-    ip = -mo_e_up[np.sum(occs_up) - 1]  # - energy of HOMO
+    ip = -mo_e_up[occs_up > 0].max()  # - energy of HOMO
     # ea = -mo_e_dn[np.sum(occs_dn)] if np.sum(occs_dn) < np.sum(occs_up) else None  # - LUMO energy
     mu = None
     eta = None
