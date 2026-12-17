@@ -34,6 +34,7 @@ from numpy.testing import assert_almost_equal
 from scipy.integrate import trapezoid
 
 from atomdb import load
+from atomdb.datasets.numeric.run import run
 
 
 # get test data path
@@ -243,3 +244,25 @@ def test_numerical_hf_density_laplacian(atom, charge, mult):
     assert np.allclose(laplacian_dens, ref_lapl, atol=1e-10)
     # for r=0, the Laplacian function in not well defined and is set to zero
     assert np.allclose(laplacian_dens[0], [0.0], atol=1e-10)
+
+
+def test_numerical_hf_run_second_derivative(tmp_path):
+    # for H the HF density is exact, rho = exp(-2r) / pi, so d^2 rho / dr^2 = 4 rho
+    points = np.array([0.0, 0.5, 1.0, 2.0, 4.0])
+    dens = np.exp(-2.0 * points) / np.pi
+    # the columns of density.out are r, rho, d rho / dr and r^2 times the Laplacian of rho
+    lapl_r2 = points**2 * 4.0 * dens - 4.0 * points * dens
+    rows = np.column_stack([points, dens, -2.0 * dens, lapl_r2])
+
+    raw = tmp_path / "numeric" / "raw"
+    raw.mkdir(parents=True)
+    with open(raw / "density.out", "w") as f:
+        f.write(f"     1     1     {len(points)}\n")
+        f.write("0.5 -1.0 0.0 0.0 -0.5\n")
+        np.savetxt(f, rows, fmt="%.16e")
+
+    sp = run("H", 0, 2, 0, "numeric", str(tmp_path))
+
+    # the second derivative is set to zero at r = 0
+    assert np.allclose(sp._data.dd_dens_tot[0], 0.0)
+    assert np.allclose(sp._data.dd_dens_tot[1:], 4.0 * dens[1:])
