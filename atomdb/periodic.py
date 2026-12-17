@@ -35,6 +35,9 @@ def setup_element():
             return str2num[elem]
         else:
             atnum = int(elem)
+            if atnum != elem:
+                # int() truncates, so 5.9999 would silently become boron
+                raise ValueError(f"Element number must be an integer: {elem}")
             if atnum not in num2str:
                 raise ValueError(f"Invalid element number: {atnum}")
             return atnum
@@ -53,7 +56,7 @@ def setup_element():
             "symbol : str\n"
             "    Element symbol.\n"
         )
-        return num2str[element_number(elem) if isinstance(elem, str) else int(elem)][0]
+        return num2str[element_number(elem)][0]
 
     def element_name(elem):
         (
@@ -69,7 +72,7 @@ def setup_element():
             "name : str\n"
             "    Element name.\n"
         )
-        return num2str[element_number(elem) if isinstance(elem, str) else int(elem)][1]
+        return num2str[element_number(elem)][1]
 
     def init(self, elem):
         (

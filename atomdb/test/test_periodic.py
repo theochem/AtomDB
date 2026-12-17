@@ -1,4 +1,5 @@
 import pytest
+import numpy as np
 
 from atomdb import Element, element_number, element_symbol, element_name
 
@@ -108,3 +109,25 @@ def test_get_attributes():
         atom = Element(data["atnum"])
         for attr, value in data.items():
             assert getattr(atom, attr) == value, f"{element} {attr} is not as expected."
+
+
+@pytest.mark.parametrize("atnum", [5.9999999, 6.5, np.float64(1.5)])
+def test_element_number_non_integer(atnum):
+    with pytest.raises(ValueError):
+        element_number(atnum)
+    with pytest.raises(ValueError):
+        element_symbol(atnum)
+
+
+def test_element_integer_valued_float():
+    assert element_number(6.0) == 6
+    assert element_symbol(np.float64(26.0)) == "Fe"
+    assert element_name(np.int64(1)) == "Hydrogen"
+
+
+@pytest.mark.parametrize("atnum", [0, -1, 200])
+def test_element_symbol_name_invalid_atnum(atnum):
+    with pytest.raises(ValueError):
+        element_symbol(atnum)
+    with pytest.raises(ValueError):
+        element_name(atnum)
