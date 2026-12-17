@@ -67,7 +67,47 @@ AtomDB's documentation, including installation and usage instructions, as well a
   AtomDB provides the capability to dump and load atomic properties to and from JSON files.
 
 For a complete list of available properties, see [this
-table](https://atomdb.qcdevs.org/api/index.html#properties).
+table](https://atomdb.qcdevs.org/api/index.html#properties), and explore the full [API documentation](https://atomdb.qcdevs.org/_autosummary/atomdb.html) and [example notebooks](https://atomdb.qcdevs.org/examples/getting_started.html).
+
+### Examples
+
+#### Atomic Properties and Radial Electron Density
+
+```python
+import numpy as np
+from atomdb import load
+
+# Load neutral triplet carbon from the Slater dataset
+carbon = load(elem="C", charge=0, mult=3, dataset="slater")
+print(carbon.atnum, carbon.atmass, carbon.ip)
+
+# Evaluate spherically averaged electron density at radial distances (in Bohr)
+radii = np.linspace(0.0, 4.0, 5)
+density = carbon.dens_func(spin="t")(radii)
+print(density)
+```
+
+#### Building a Promolecule
+
+```python
+import numpy as np
+from atomdb import make_promolecule
+
+# Build a Be2 promolecule from atomic numbers and Cartesian coordinates (in Bohr)
+coords = np.array([[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]])
+be2 = make_promolecule(atnums=[4, 4], coords=coords, dataset="slater")
+
+points = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]])
+print("Electrons:", be2.nelec(), "Density:", be2.density(points))
+```
+
+See the [Getting Started](https://atomdb.qcdevs.org/examples/getting_started.html), [Promolecule Introduction](https://atomdb.qcdevs.org/examples/promolecule_intro.html), and [NCI Analysis](https://atomdb.qcdevs.org/examples/promolecule_nci.html) tutorials for more detailed workflows.
+
+## How People Use AtomDB
+
+- **Computational Chemistry:** Computing promolecular reference densities, kinetic energy densities, and non-covalent interaction (NCI) descriptors.
+- **Materials Science:** Estimating molecular and solid-state properties directly from atomic and ionic radii, polarizabilities, and dispersion coefficients.
+- **Machine Learning:** Generating physically grounded atomic and promolecular features for molecular property prediction and QSAR/QSPR models.
 
 ## Installation
 
