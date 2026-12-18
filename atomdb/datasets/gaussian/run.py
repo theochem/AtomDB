@@ -135,9 +135,10 @@ def run(elem, charge, mult, nexc, dataset, datapath):
         raise ValueError(f"Inconsistent data in fchk file for N: {atnum}, M: {mult} CH: {charge}")
 
     # Prepare data for computing Species properties
-    # density matrix in AO basis
-    dm1_up = np.dot(coeffs_a * occs_up, coeffs_a.T)
-    dm1_dn = np.dot(coeffs_b * occs_dn, coeffs_b.T)
+    # spin density matrices in the MO basis, so that the orbital components below are the MO
+    # densities; the total density matrix is in the AO basis
+    dm1_up = np.diag(occs_up)
+    dm1_dn = np.diag(occs_dn)
     dm1_tot = data.one_rdms["scf"]
 
     # Make grid
@@ -149,25 +150,24 @@ def run(elem, charge, mult, nexc, dataset, datapath):
     # --------------------------------
     # total and spin-up orbital, and spin-down orbital densities
     obasis = from_iodata(data)
-    orb_eval = evaluate_basis(obasis, atgrid.points, transform=None)
-    orb_dens_up = eval_orbs_density(dm1_up, orb_eval)
-    orb_dens_dn = eval_orbs_density(dm1_dn, orb_eval)
+    orb_dens_up = eval_orbs_density(dm1_up, evaluate_basis(obasis, atgrid.points, coeffs_a.T))
+    orb_dens_dn = eval_orbs_density(dm1_dn, evaluate_basis(obasis, atgrid.points, coeffs_b.T))
     dens_tot = eval_dens(dm1_tot, obasis, atgrid.points, transform=None)
 
     # total, spin-up orbital, and spin-down orbital first (radial) derivatives of the density
     d_dens_tot = eval_radial_d_density(dm1_tot, obasis, atgrid.points)
-    orb_d_dens_up = eval_orbs_radial_d_density(dm1_up, obasis, atgrid.points, transform=None)
-    orb_d_dens_dn = eval_orbs_radial_d_density(dm1_dn, obasis, atgrid.points, transform=None)
+    orb_d_dens_up = eval_orbs_radial_d_density(dm1_up, obasis, atgrid.points, coeffs_a.T)
+    orb_d_dens_dn = eval_orbs_radial_d_density(dm1_dn, obasis, atgrid.points, coeffs_b.T)
 
     # total, spin-up orbital, and spin-down orbital second (radial) derivatives of the density
     dd_dens_tot = eval_radial_dd_density(dm1_tot, obasis, atgrid.points)
-    orb_dd_dens_up = eval_orbs_radial_dd_density(dm1_up, obasis, atgrid.points, transform=None)
-    orb_dd_dens_dn = eval_orbs_radial_dd_density(dm1_dn, obasis, atgrid.points, transform=None)
+    orb_dd_dens_up = eval_orbs_radial_dd_density(dm1_up, obasis, atgrid.points, coeffs_a.T)
+    orb_dd_dens_dn = eval_orbs_radial_dd_density(dm1_dn, obasis, atgrid.points, coeffs_b.T)
 
     # total, spin-up orbital, and spin-down orbital kinetic energy densities
     ked_tot = eval_pd_ked(dm1_tot, obasis, atgrid.points, transform=None)
-    orb_ked_up = eval_orb_ked(dm1_up, obasis, atgrid.points, transform=None)
-    orb_ked_dn = eval_orb_ked(dm1_dn, obasis, atgrid.points, transform=None)
+    orb_ked_up = eval_orb_ked(dm1_up, obasis, atgrid.points, transform=coeffs_a.T)
+    orb_ked_dn = eval_orb_ked(dm1_dn, obasis, atgrid.points, transform=coeffs_b.T)
 
     # Spherically average properties:
     # --------------------------------
