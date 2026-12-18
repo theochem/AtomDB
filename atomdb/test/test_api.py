@@ -167,3 +167,16 @@ def test_dump_does_not_download(tmp_path, monkeypatch):
     loaded = load("Be", 0, 1, dataset="gaussian", datapath=str(tmp_path), remotepath=None)
     assert np.allclose(loaded._data.dens_tot, sp._data.dens_tot)
 
+
+
+@pytest.mark.parametrize("func", ["dens_func", "ked_func"])
+def test_magnetization_log_keeps_sign(func):
+    # With spinpol = -1 the magnetization density is negative, and it must stay negative when
+    # the spline interpolates the logarithm.
+    sp = load("B", 0, 2, dataset="gaussian", datapath=TEST_DATAPATH)
+    sp.spinpol = -1
+    points = sp._data.rs[::10]
+
+    expected = getattr(sp, func)(spin="m")(points)
+    test = getattr(sp, func)(spin="m", log=True)(points)
+    assert np.allclose(test, expected, rtol=1e-6, atol=1e-12)
