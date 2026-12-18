@@ -112,6 +112,13 @@ def spline(method):
                 f"Invalid `spin` parameter '{spin}'; " "choose one of ('t'| 'a' | 'b' | 'm')"
             )
 
+        # The magnetization density can be negative and its logarithm is not defined, so
+        # interpolate the alpha and beta parts on their own and take the difference
+        if spin == "m" and log:
+            spline_a = wrapper(self, spin="a", index=index, log=True)
+            spline_b = wrapper(self, spin="b", index=index, log=True)
+            return lambda x, deriv=0: spline_a(x, deriv=deriv) - spline_b(x, deriv=deriv)
+
         # Set names for {a,b,tot} arrays
         name_tot = f"{name}_tot"
         if self.spinpol == 1:
