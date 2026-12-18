@@ -25,6 +25,7 @@
 import pytest
 import numpy as np
 import os
+import shutil
 from importlib_resources import files
 
 # avoid import error on 'not dev' tests, these statements are run even when the tests are skipped
@@ -182,3 +183,24 @@ def test_eval_radial_density_derivatives_with_transform(atom):
         ref = func(rdm_ao, ao_basis, atgrid.points)
         result = func(rdm_mo, ao_basis, atgrid.points, transform=coeffs_a.T)
         assert np.allclose(result, ref, rtol=1e-6, atol=1e-10)
+
+
+def test_compiled_orbital_densities_are_mo_densities(tmp_path):
+    # Each stored orbital density must be the density of one MO, so it integrates to the MO
+    # occupation (H anion: one alpha and one beta electron in the first MO).
+    from atomdb.datasets.gaussian.run import run
+
+    raw = tmp_path / "gaussian" / "raw"
+    raw.mkdir(parents=True)
+    fchk = "atom_001_H_N02_M1_uhf_def2svpd_g09.fchk"
+    shutil.copy(os.path.join(TEST_DATAPATH, "gaussian", fchk), raw)
+    sp = run("H", -1, 1, 0, "gaussian", str(tmp_path))
+
+    rs = sp._data.rs
+    for dens, occs in [
+        (sp._data.mo_dens_a, sp._data.mo_occs_a),
+        (sp._data.mo_dens_b, sp._data.mo_occs_b),
+    ]:
+        dens = dens.reshape(len(occs), -1)
+        pops = 4 * np.pi * np.trapezoid(rs**2 * dens, rs, axis=1)
+        assert np.allclose(pops, occs, atol=1e-2)
