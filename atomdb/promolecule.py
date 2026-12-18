@@ -599,12 +599,12 @@ def make_promolecule(
 
     # Handle default multiplicity parameters
     if mults is None:
-        # if all charges are integers, get corresponding multiplicities
-        if all(isinstance(charge, Integral) for charge in charges):
-            mults = [MULTIPLICITIES[(atnum, charge)] for (atnum, charge) in zip(atnums, charges)]
-        else:
-            # set each multiplicity to None
-            mults = [None for _ in atnums]
+        # Look up the multiplicity of each integer charge. A fractional charge gets None and is
+        # built from its floor and ceiling charges below.
+        mults = [
+            MULTIPLICITIES[(atnum, charge)] if isinstance(charge, Integral) else None
+            for (atnum, charge) in zip(atnums, charges)
+        ]
     elif isinstance(mults, Number):
         mults = [mults]
     # The loop below zips these lists, which would silently drop atoms if one of them is shorter
