@@ -681,7 +681,9 @@ def make_promolecule(
         # Non-integer charge and multiplicity
         #
         nelec = atnum - charge
-        nspin = np.sign(mult) * (abs(mult) - 1)
+        # Fix the spin number only if a multiplicity was given; a fractional charge with the
+        # default multiplicity gets here when its floor or ceiling species is not in the dataset
+        targets = [1, nelec] if mult is None else [1, nelec, np.sign(mult) * (abs(mult) - 1)]
         # Get all candidates for linear combination
         species_list = load(
             atom, ..., ..., nexc=0, dataset=dataset, datapath=datapath, remotepath=remotepath
@@ -706,10 +708,10 @@ def make_promolecule(
                         [1 for t in ts],
                         [t.nelec for t in ts],
                         [t.nspin for t in ts],
-                    ],
+                    ][: len(targets)],
                     dtype=float,
                 ),
-                b_eq=np.asarray([1, nelec, nspin], dtype=float),
+                b_eq=np.asarray(targets, dtype=float),
                 bounds=(0, 1),
             )
             if result.success:
