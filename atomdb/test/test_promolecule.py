@@ -329,6 +329,19 @@ def test_promolecule_hessian_laplacian_h2(slater_datapath):
     )
 
 
+def test_promolecule_derivatives_with_log(slater_datapath):
+    # log=True interpolates the log of the density, so the derivatives must not change
+    coords = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 2.0]])
+    promol = make_promolecule(
+        [6, 1], coords, dataset="slater", datapath=slater_datapath, remotepath=DEFAULT_REMOTE
+    )
+    points = np.array([[0.5, 0.3, 0.2], [1.0, -0.4, 1.1], [0.2, 0.9, 2.5]])
+    for prop in ("gradient", "hessian", "laplacian"):
+        npt.assert_allclose(
+            getattr(promol, prop)(points, log=True), getattr(promol, prop)(points), rtol=1e-5
+        )
+
+
 def test_make_promolecule_linear_combination_uses_remotepath(monkeypatch):
     r"""The species for a fractional multiplicity must come from ``remotepath`` too."""
     urls = []
