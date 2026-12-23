@@ -46,6 +46,8 @@ def test_mults_table():
         [30, 0, 1],  # Zn
         [30, 1, 2],  # Zn+
         [30, -1, 2],  # Zn-
+        [59, 1, 5],  # Pr+, not in the NIST H5 file
+        [69, 1, 3],  # Tm+, not in the NIST H5 file
     ]
     for atnum, charge, mult in species:
         assert MULTIPLICITIES[(atnum, charge)] == mult
