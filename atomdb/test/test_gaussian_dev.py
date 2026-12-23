@@ -103,6 +103,27 @@ def test_eval_radial_dd_density(atom):
     assert np.allclose(rho_lapl, rho_lapl_rec, rtol=1e-6)
 
 
+@pytest.mark.parametrize("elem, atnum, mult", [("N", 7, 4), ("O", 8, 3)])
+def test_ip_is_minus_the_homo_energy(elem, atnum, mult, tmp_path, monkeypatch):
+    # The HOMO of N is an alpha orbital and the HOMO of O is a beta one
+    import tarfile
+
+    from atomdb.datasets.gaussian import run as gaussian
+    from atomdb.utils import MODULE_DATAPATH
+
+    fchk = f"atom_{atnum:03d}_{elem}_N{atnum:02d}_M{mult}_uhf_def2svpd_g09.fchk"
+    raw = tmp_path / "gaussian" / "raw"
+    raw.mkdir(parents=True)
+    with tarfile.open(os.path.join(MODULE_DATAPATH, "atoms_uhf_def2svpd.tar.gz")) as tar:
+        (raw / fchk).write_bytes(tar.extractfile(f"atoms_uhf_def2svpd/{fchk}").read())
+    # the radial grid does not matter for the orbital energies
+    monkeypatch.setattr(gaussian, "NPOINTS", 20)
+
+    mo = load_one(str(raw / fchk)).mo
+    species = gaussian.run(elem, 0, mult, 0, "gaussian", str(tmp_path))
+    assert np.isclose(species.ip, -mo.energies[mo.occs > 0].max())
+
+
 @pytest.mark.dev
 @pytest.mark.parametrize(
     "atom", ["atom_018_Ar_N18_M1_uhf_def2svpd_g09.fchk", "atom_001_H_N02_M1_uhf_def2svpd_g09.fchk"]

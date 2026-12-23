@@ -227,11 +227,12 @@ def run(elem, charge, mult, nexc, dataset, datapath):
         dispersion = {"C6": atom.c6}
 
     # Conceptual-DFT properties (WIP)
-    # NOTE: Only the alpha component of the MOs is used bellow
+    # The HOMO is a beta orbital in atoms such as O and F, whose alpha shell is lowered by exchange
+    # NOTE: Only the alpha component of the MOs is used for the EA
     # NOTE: Handle zero-electron case here
-    mo_energy_occ_up = mo_e_up[:n_up]
+    mo_energy_occ = np.concatenate((mo_e_up[occs_up > 0], mo_e_dn[occs_dn > 0]))
     mo_energy_virt_up = mo_e_up[n_up:]
-    ip = -mo_energy_occ_up[-1] if nelec != 0 else 0 # - energy_HOMO_alpha
+    ip = -mo_energy_occ.max() if nelec != 0 else 0  # - energy_HOMO
     ea = -mo_energy_virt_up[0] if nelec != 0 else 0 # - energy_LUMO_alpha
     mu = None
     eta = None
