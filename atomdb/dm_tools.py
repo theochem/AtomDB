@@ -170,7 +170,11 @@ def eval_radial(species, prop="dens", rs=None, spin="t", degree=DEGREE):
         Spherical average of the property at each radial point.
 
     """
-    from gbasis.evals.density import evaluate_density, evaluate_posdef_kinetic_energy_density
+    from gbasis.evals.density import (
+        evaluate_density,
+        evaluate_density_laplacian,
+        evaluate_posdef_kinetic_energy_density,
+    )
     from gbasis.evals.electrostatic_potential import electrostatic_potential
     from grid.angular import AngularGrid
 
@@ -189,6 +193,18 @@ def eval_radial(species, prop="dens", rs=None, spin="t", degree=DEGREE):
 
     if not np.any(dm):
         return np.zeros_like(rs)
+
+    # The radial direction is not defined at the nucleus. There the spherical average of the
+    # first radial derivative goes to 0 and that of the second one to the laplacian / 3.
+    at_nucleus = rs == 0
+    if prop in ("d_dens", "dd_dens") and np.any(at_nucleus):
+        values = np.zeros_like(rs)
+        if not np.all(at_nucleus):
+            values[~at_nucleus] = eval_radial(species, prop, rs[~at_nucleus], spin, degree)
+        if prop == "dd_dens":
+            values[at_nucleus] = evaluate_density_laplacian(dm, basis, np.zeros((1, 3)))[0] / 3
+        return values
+
     if prop == "dens":
         values = evaluate_density(dm, basis, points)
     elif prop == "d_dens":
@@ -198,7 +214,8 @@ def eval_radial(species, prop="dens", rs=None, spin="t", degree=DEGREE):
     elif prop == "ked":
         values = evaluate_posdef_kinetic_energy_density(dm, basis, points)
     else:
-        # gbasis returns the potential of the nuclei minus that of the electrons, so a
-        # zero nuclear charge leaves minus the Hartree potential
-        values = -electrostatic_potential(basis, dm, points, np.zeros((1, 3)), np.zeros(1))
+        # gbasis returns the potential of the nuclei minus that of the electrons, so passing
+        # no nuclei leaves minus the Hartree potential (a zero charge at the origin would
+        # give 0 / 0 at r = 0)
+        values = -electrostatic_potential(basis, dm, points, np.empty((0, 3)), np.empty(0))
     return values.reshape(len(rs), -1) @ weights

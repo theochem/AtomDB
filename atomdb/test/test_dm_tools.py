@@ -215,6 +215,18 @@ def test_eval_radial_hartree(compiled):
     assert np.allclose(far * 40.0, sp.nelec, rtol=1e-6)
 
 
+@pytest.mark.parametrize("prop", dm_tools.PROPERTIES)
+@pytest.mark.parametrize("spin", ["t", "a"])
+def test_eval_radial_at_nucleus(compiled, prop, spin):
+    # r = 0 gives the limit of each property, the same as a point next to the nucleus
+    sp, _, _ = compiled
+    values = dm_tools.eval_radial(sp, prop, rs=np.array([0.0, 1e-30, 1.0]), spin=spin)
+    assert np.all(np.isfinite(values))
+    assert np.allclose(values[0], values[1], rtol=1e-10, atol=1e-12)
+    only_nucleus = dm_tools.eval_radial(sp, prop, rs=np.array([0.0]), spin=spin)
+    assert np.allclose(only_nucleus, values[:1], rtol=1e-10, atol=1e-12)
+
+
 def test_density_matrix_dump_and_load(compiled):
     # the basis and the 1-RDMs survive writing and reading the msgpack file
     sp, datapath, _ = compiled
