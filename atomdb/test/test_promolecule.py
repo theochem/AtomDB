@@ -343,3 +343,11 @@ def test_make_promolecule_linear_combination_uses_remotepath(monkeypatch):
     promol = make_promolecule([6], [[0.0, 0.0, 0.0]], charges=[0], mults=[2.5], **kwargs)
     npt.assert_allclose(promol.nspin(), 1.5)
     assert urls and not any(url.startswith(DEFAULT_REMOTE) for url in urls)
+
+
+def test_make_promolecule_fractional_charge_missing_species():
+    r"""A fractional charge whose ceiling species is missing falls back to the linear program."""
+    # the nist test data has C with charges -2 to +1, so C+2 for charge 1.5 is not there
+    kwargs = {"dataset": "nist", "datapath": TEST_DATAPATH, "remotepath": None}
+    with pytest.warns(UserWarning), pytest.raises(ValueError, match="Unable to construct"):
+        make_promolecule([6], [[0.0, 0.0, 0.0]], charges=[1.5], **kwargs)
