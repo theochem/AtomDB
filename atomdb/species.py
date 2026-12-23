@@ -259,6 +259,11 @@ class SpeciesData:
     # Basis set name
     obasis_name: str = field(default=None)
 
+    # Basis set and spin resolved 1-RDMs in the atomic orbital basis (see atomdb.dm_tools)
+    obasis: dict = field(default=None)
+    dm1_a: ndarray = field(default_factory=default_matrix)
+    dm1_b: ndarray = field(default_factory=default_matrix)
+
     # Radial grid
     rs: ndarray = field(default_factory=default_vector)
 

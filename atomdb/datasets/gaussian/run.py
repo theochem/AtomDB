@@ -36,6 +36,7 @@ from atomdb.datasets.tools import (
     eval_radial_d_density,
     eval_radial_dd_density,
 )
+from atomdb.dm_tools import pack_basis
 from atomdb.periodic import Element
 
 __all__ = [
@@ -259,12 +260,18 @@ def run(elem, charge, mult, nexc, dataset, datapath):
         orb_ked_avg_up[...] = 0
         orb_ked_avg_dn[...] = 0
         ked_avg_tot[...] = 0
+        # Density matrices
+        dm1_up = np.zeros_like(dm1_up)
+        dm1_dn = np.zeros_like(dm1_dn)
 
     # Return Species instance
     fields = dict(
         elem=elem,
         atnum=atnum,
         obasis_name=obasis_name,
+        obasis=pack_basis(data.obasis),
+        dm1_a=dm1_up,
+        dm1_b=dm1_dn,
         nelec=nelec,
         nspin=nspin,
         nexc=nexc,
