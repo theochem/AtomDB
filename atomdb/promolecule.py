@@ -373,7 +373,7 @@ class Promolecule:
         """
 
         def f(atom):
-            return atom.d_dens_func(spin=spin, log=log)
+            return _radial_derivative_func(atom, spin, log, 1)
 
         atoms_ddens = _extensive_local_property(
             self.atoms,
@@ -427,10 +427,10 @@ class Promolecule:
         """
 
         def df(atom):
-            return atom.d_dens_func(spin=spin, log=log)
+            return _radial_derivative_func(atom, spin, log, 1)
 
         def d2f(atom):
-            return atom.dd_dens_func(spin=spin, log=log)
+            return _radial_derivative_func(atom, spin, log, 2)
 
         atoms_ddens = _extensive_local_property(
             self.atoms,
@@ -501,10 +501,10 @@ class Promolecule:
         """
 
         def df(atom):
-            return atom.d_dens_func(spin=spin, log=log)
+            return _radial_derivative_func(atom, spin, log, 1)
 
         def d2f(atom):
-            return atom.dd_dens_func(spin=spin, log=log)
+            return _radial_derivative_func(atom, spin, log, 2)
 
         def shift(dens, radii):
             return 2 * dens / np.linalg.norm(radii, axis=1)
@@ -745,6 +745,43 @@ def _extensive_global_property(atoms, coeffs, f):
     """
     # Weighted sum of each atom's property value
     return sum(coeff * f(atom) for atom, coeff in zip(atoms, coeffs))
+
+
+def _radial_derivative_func(atom, spin, log, order):
+    r"""Return a function for the first or second radial derivative of an atom's density.
+
+    With ``log=True`` the derivative is taken from the spline of the log of the density, because
+    the log of the stored derivative data is not defined where the derivative is negative.
+
+    Parameters
+    ----------
+    atom: Species
+        Species instance.
+    spin: str
+        Type of density, as in :meth:`Species.dens_func`.
+    log: bool
+        Whether to interpolate the log of the density.
+    order: int
+        Derivative order, 1 or 2.
+
+    Returns
+    -------
+    callable
+        Function of the radii, with an optional ``deriv`` argument like the density splines.
+
+    """
+    if log:
+        spline = atom.dens_func(spin=spin, log=True)
+    elif order == 1:
+        spline = atom.d_dens_func(spin=spin)
+    else:
+        spline = atom.dd_dens_func(spin=spin)
+    shift = order if log else 0
+
+    def derivative(rs, deriv=0):
+        return spline(rs, deriv=deriv + shift)
+
+    return derivative
 
 
 def _extensive_local_property(atoms, atom_coords, coeffs, points, f, deriv=0):
