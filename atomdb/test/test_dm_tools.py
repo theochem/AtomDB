@@ -192,7 +192,7 @@ def test_conceptual_dft_from_frontier_orbitals(compiled):
     sp, _, _ = compiled
     data = sp._data
     n_a, n_b = round(data.mo_occs_a.sum()), round(data.mo_occs_b.sum())
-    homo = data.mo_energy_a[n_a - 1]
+    homo = max(data.mo_energy_a[:n_a].max(), data.mo_energy_b[:n_b].max(initial=-np.inf))
     lumo = min(data.mo_energy_a[n_a:].min(), data.mo_energy_b[n_b:].min())
     assert np.isclose(sp.ip, -homo)
     assert np.isclose(sp.mu, (homo + lumo) / 2)

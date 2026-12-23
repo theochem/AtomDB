@@ -160,9 +160,10 @@ def run(elem, charge, mult, nexc, dataset, datapath):
         dispersion = {"C6": atom.c6}
 
     # Conceptual-DFT properties from the frontier orbital energies (Koopmans' theorem)
-    # NOTE: the IP uses the alpha HOMO, which is the highest occupied orbital since n_up >= n_dn
+    # The HOMO can be a beta orbital (O, F, Mn, ...), so take the highest occupied spin orbital
     if nelec != 0:
-        ip = -mo_e_up[n_up - 1]  # - energy_HOMO_alpha
+        occupied = np.concatenate([mo_e_up[:n_up], mo_e_dn[:n_dn]])
+        ip = -occupied.max()  # - energy of the highest occupied spin orbital
         virtuals = np.concatenate([mo_e_up[n_up:], mo_e_dn[n_dn:]])
         ea = -virtuals.min()  # - energy of the lowest unoccupied spin orbital
         mu = -(ip + ea) / 2
