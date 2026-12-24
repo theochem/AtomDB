@@ -30,6 +30,7 @@ from msgpack_numpy import decode, encode
 from numpy import ndarray
 from scipy.interpolate import CubicSpline
 
+from atomdb.dm_tools import eval_radial, has_density_matrix
 from atomdb.periodic import Element, element_symbol
 from atomdb.utils import DEFAULT_DATAPATH, DEFAULT_DATASET, DEFAULT_REMOTE
 
@@ -111,6 +112,15 @@ def spline(method):
             raise ValueError(
                 f"Invalid `spin` parameter '{spin}'; " "choose one of ('t'| 'a' | 'b' | 'm')"
             )
+
+        # Datasets that store a basis set and 1-RDMs instead of local functions on a grid
+        if self._has_dm_only(name, spin, index):
+            if index is not None:
+                raise ValueError(
+                    f"Dataset '{self.dataset}' stores the 1-RDMs, not the orbitals, so "
+                    "orbital resolved properties (`index`) are not available."
+                )
+            return DensitySpline(self._data.rs, self._dm_radial(name, spin), log=log)
 
         # Set names for {a,b,tot} arrays
         name_tot = f"{name}_tot"
@@ -259,6 +269,11 @@ class SpeciesData:
     # Basis set name
     obasis_name: str = field(default=None)
 
+    # Basis set and spin resolved 1-RDMs in the atomic orbital basis (see atomdb.dm_tools)
+    obasis: dict = field(default=None)
+    dm1_a: ndarray = field(default_factory=default_matrix)
+    dm1_b: ndarray = field(default_factory=default_matrix)
+
     # Radial grid
     rs: ndarray = field(default_factory=default_vector)
 
@@ -311,6 +326,23 @@ class Species:
         self._data = SpeciesData(**fields)
         self.spinpol = spinpol
         self.ao = _AtomicOrbitals(self._data)
+        self._dm_cache = {}
+
+    def _has_dm_only(self, name, spin="t", index=None):
+        r"""Return True if property ``name`` must be rebuilt from the stored 1-RDMs."""
+        if spin == "t" and index is None:
+            needed = [f"{name}_tot"]
+        else:
+            needed = [f"mo_{name}_a", f"mo_{name}_b"]
+        stored = all(np.size(getattr(self._data, field)) > 0 for field in needed)
+        return not stored and has_density_matrix(self)
+
+    def _dm_radial(self, name, spin):
+        r"""Evaluate (and cache) a radial property from the stored 1-RDMs."""
+        key = (name, spin, self.spinpol)
+        if key not in self._dm_cache:
+            self._dm_cache[key] = eval_radial(self, name, spin=spin)
+        return self._dm_cache[key]
 
     def get_docstring(self):
         r"""Docstring of the species' dataset."""
