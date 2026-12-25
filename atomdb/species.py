@@ -20,7 +20,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from importlib import import_module
 from numbers import Integral
-from os import makedirs, path
+from os import listdir, makedirs, path
 
 import numpy as np
 import pooch
@@ -936,28 +936,36 @@ def datafile(
                 path=path.join(datapath, dataset.lower(), "db"),
                 fname="repo_data.txt",
             )
-        # if the file is not found or remote was not valid, use the local repodata file
-        except (requests.exceptions.HTTPError, ValueError):
+        # if the file is not found or the remote is not reachable, use the local files
+        except (requests.exceptions.RequestException, ValueError):
             repodata = path.join(datapath, dataset.lower(), "db", "repo_data.txt")
 
-        with open(repodata) as f:
-            data = f.read()
-            files = re.findall(rf"(?<!\S){elem}_{charge}_{mult}_{nexc}\.msg\b", data)
-            species_list = []
-            for file in files:
-                # try to retrieve the file from the remote URL
-                try:
-                    element = pooch.retrieve(
-                        url=f"{remotepath}{dataset.lower()}/db/{file}",
-                        known_hash=None,
-                        path=path.join(datapath, dataset.lower(), "db"),
-                        fname=f"{file}",
-                    )
-                # if the file is not found, use the local file
-                except (requests.exceptions.HTTPError, ValueError):
-                    element = path.join(datapath, dataset.lower(), "db", file)
-                species_list.append(element)
-            return species_list
+        # match against the repo index and the files already in the local folder,
+        # so that species written by dump() are found too
+        data = ""
+        if path.isfile(repodata):
+            with open(repodata) as f:
+                data = f.read()
+        dbdir = path.join(datapath, dataset.lower(), "db")
+        if path.isdir(dbdir):
+            data += "\n" + "\n".join(listdir(dbdir))
+        pattern = rf"(?<!\S){elem}_{charge}_{mult}_{nexc}\.msg\b"
+        files = list(dict.fromkeys(re.findall(pattern, data)))
+        species_list = []
+        for file in files:
+            # try to retrieve the file from the remote URL
+            try:
+                element = pooch.retrieve(
+                    url=f"{remotepath}{dataset.lower()}/db/{file}",
+                    known_hash=None,
+                    path=path.join(datapath, dataset.lower(), "db"),
+                    fname=f"{file}",
+                )
+            # if the file is not found, use the local file
+            except (requests.exceptions.RequestException, ValueError):
+                element = path.join(datapath, dataset.lower(), "db", file)
+            species_list.append(element)
+        return species_list
     # try to retrieve the file from the remote URL
     try:
         species = pooch.retrieve(

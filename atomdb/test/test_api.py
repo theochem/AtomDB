@@ -167,3 +167,13 @@ def test_dump_does_not_download(tmp_path, monkeypatch):
     loaded = load("Be", 0, 1, dataset="gaussian", datapath=str(tmp_path), remotepath=None)
     assert np.allclose(loaded._data.dens_tot, sp._data.dens_tot)
 
+
+def test_wildcard_load_finds_dumped_species(tmp_path):
+    sp = load("Be", 0, 1, dataset="gaussian", datapath=TEST_DATAPATH, remotepath=None)
+    dump(sp, datapath=str(tmp_path))
+
+    # no repo_data.txt and no remote: the wildcard still finds the dumped file
+    found = load("Be", 0, ..., dataset="gaussian", datapath=str(tmp_path), remotepath=None)
+
+    assert [(s.elem, s.charge, s.mult) for s in found] == [("Be", 0, 1)]
+
