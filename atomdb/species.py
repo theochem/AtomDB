@@ -215,7 +215,7 @@ class JSONEncoder(json.JSONEncoder):
         if isinstance(obj, ndarray):
             return obj.tolist()
         else:
-            return JSONEncoder.default(self, obj)
+            return super().default(obj)
 
 
 class _AtomicOrbitals:
