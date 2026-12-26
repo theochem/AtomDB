@@ -24,6 +24,7 @@
 
 from importlib_resources import files
 
+import json
 import os
 
 import pytest
@@ -35,7 +36,7 @@ import pooch
 from scipy.interpolate import CubicSpline
 
 from atomdb import dump, load
-from atomdb.species import datafile
+from atomdb.species import JSONEncoder, Species, datafile
 
 
 # get test data path
@@ -166,4 +167,21 @@ def test_dump_does_not_download(tmp_path, monkeypatch):
     assert (tmp_path / "gaussian" / "db" / "Be_000_001_000.msg").is_file()
     loaded = load("Be", 0, 1, dataset="gaussian", datapath=str(tmp_path), remotepath=None)
     assert np.allclose(loaded._data.dens_tot, sp._data.dens_tot)
+
+
+def test_json_encoder_unsupported_type():
+    assert json.loads(json.dumps(np.array([1, 2, 3]), cls=JSONEncoder)) == [1, 2, 3]
+
+    with pytest.raises(TypeError):
+        json.dumps(np.int64(6), cls=JSONEncoder)
+
+    with pytest.raises(TypeError):
+        json.dumps({1, 2}, cls=JSONEncoder)
+
+    sp = Species(
+        "gaussian",
+        {"elem": "H", "atnum": np.int64(1), "nelec": 1, "nspin": 1, "nexc": 0},
+    )
+    with pytest.raises(TypeError):
+        sp.to_json()
 
