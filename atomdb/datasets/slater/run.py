@@ -527,7 +527,7 @@ class AtomicDensity:
         # 1/2 factor by normalization factor 1/4pi
         ked_factor = 0.5 / (4 * np.pi)
         ked_orbs = self.phi_matrix(points, deriv=1) ** 2 * self.orbitals_occupation.ravel()
-        return ked_factor * ked_orbs
+        return ked_factor * ked_orbs.T
 
     def eval_ked_positive_definite(self, points):
         r"""
@@ -1119,7 +1119,7 @@ def run(elem, charge, mult, nexc, dataset, datapath):
     # total, spin-up orbital, and spin-down orbital kinetic energy densities
     ked_tot = species.eval_ked_positive_definite(rs)
     mo_ked_a = species.eval_orbs_ked_positive_definite(rs)[:norba, :]
-    mo_ked_b = species.eval_orbs_ked_positive_definite(rs)[:norba, :]
+    mo_ked_b = species.eval_orbs_ked_positive_definite(rs)[norba:, :]
 
     # Get information about the element
     atom = Element(elem)

@@ -596,3 +596,21 @@ def test_slater_ip_is_minus_the_homo_energy(tmp_path):
     data = species.to_dict()
     assert_almost_equal(species.ip, -data["mo_energy_a"][data["mo_occs_a"] > 0].max())
     assert species.ip < 0.2
+
+
+def test_slater_orbital_ked_is_per_orbital():
+    # The orbital KED has one row per spin orbital, like the orbital density.
+    species = AtomicDensity("C", data_path=TEST_DATAPATH)
+    points = np.linspace(0.1, 3.0, 7)
+    orbs_ked = species.eval_orbs_ked_positive_definite(points)
+    assert_equal(orbs_ked.shape, species.eval_orbs_density(points).shape)
+    assert_allclose(species.eval_ked_positive_definite(points), orbs_ked.sum(axis=0))
+
+    # The compiled alpha and beta KED add up to the total KED.
+    species = run("C", 0, 3, 0, "slater", TEST_DATAPATH)
+    data = species.to_dict()
+    assert_equal(data["ked_tot"].shape, data["rs"].shape)
+    ked_a = species.ked_func(spin="a")(points)
+    ked_b = species.ked_func(spin="b")(points)
+    assert_allclose(ked_a + ked_b, species.ked_func(spin="t")(points))
+    assert not np.allclose(ked_a, ked_b)
