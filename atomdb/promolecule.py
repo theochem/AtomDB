@@ -802,11 +802,19 @@ def _intensive_property(atoms, coeffs, f, p=1):
     prop: float
         Intensive property.
     """
-    pairs = [(atom, coeff) for atom, coeff in zip(atoms, coeffs) if atom.nelec != 0]
-    # P-mean of each atom's property value
-    return (sum(coeff * f(atom) ** p for atom, coeff in pairs) / sum(c for _, c in pairs)) ** (
-        1 / p
-    )
+    pairs = [(f(atom), coeff) for atom, coeff in zip(atoms, coeffs) if atom.nelec != 0]
+    total = sum(c for _, c in pairs)
+    if p == 1:
+        return sum(coeff * value for value, coeff in pairs) / total
+    # Other p-means are taken over the magnitudes, so that properties that are negative, such
+    # as the chemical potential, keep their sign instead of turning positive or complex.
+    if all(value <= 0 for value, _ in pairs):
+        sign = -1
+    elif any(value < 0 for value, _ in pairs):
+        raise ValueError("The p-mean needs property values of one sign when p != 1.")
+    else:
+        sign = 1
+    return sign * (sum(coeff * abs(value) ** p for value, coeff in pairs) / total) ** (1 / p)
 
 
 def _radial_vector_outer_triu(radii):
