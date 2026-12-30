@@ -281,6 +281,35 @@ def test_make_promolecule(case, slater_datapath):
         )
 
 
+class _StubAtom:
+    def __init__(self, mu):
+        self.mu = mu
+        self.nelec = 2
+
+
+@pytest.mark.parametrize("p", [1, 2, 3, -1])
+def test_intensive_property_keeps_the_sign_of_negative_values(p):
+    r"""The chemical potential is negative, so its p-mean must be a negative real number."""
+    from atomdb.promolecule import _intensive_property
+
+    values = [-0.2, -0.4]
+    atoms = [_StubAtom(mu) for mu in values]
+    mean = _intensive_property(atoms, [1.0, 1.0], lambda atom: atom.mu, p=p)
+    expected = -((sum(abs(v) ** p for v in values) / 2) ** (1 / p))
+    assert isinstance(mean, float)
+    npt.assert_allclose(mean, expected, rtol=1e-12)
+
+
+def test_intensive_property_rejects_mixed_signs():
+    r"""A p-mean with p != 1 is not defined for values of both signs."""
+    from atomdb.promolecule import _intensive_property
+
+    atoms = [_StubAtom(-0.2), _StubAtom(0.4)]
+    npt.assert_allclose(_intensive_property(atoms, [1.0, 1.0], lambda atom: atom.mu), 0.1)
+    with pytest.raises(ValueError):
+        _intensive_property(atoms, [1.0, 1.0], lambda atom: atom.mu, p=2)
+
+
 def test_intensive_property_skips_zero_electron_center():
     r"""A bare nucleus has no ionization potential, so it must not change the mean."""
     coords = np.asarray([[0.0, 0.0, 0.0], [0.0, 0.0, 3.0]])
