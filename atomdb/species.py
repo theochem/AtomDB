@@ -200,11 +200,11 @@ class DensitySpline:
                 y = (d2logy.flatten() + dlogy.flatten() ** 2) * y
         else:
             y = self._obj(x, nu=deriv)
-        # Handle errors from the y = exp(log y) operation -- set NaN to zero
-        np.nan_to_num(y, nan=0., copy=False)
+        # Handle errors from the y = exp(log y) operation -- set NaN to zero.
+        # Not done in place: for a single point np.exp returns a NumPy scalar, not an array.
+        y = np.nan_to_num(y, nan=0.0)
         # Cutoff value: assume y(x) is zero where x > final given point x_n
-        y[x > self._obj.x[-1]] = 0
-        return y
+        return np.where(np.asarray(x) > self._obj.x[-1], 0.0, y)
 
 
 class JSONEncoder(json.JSONEncoder):

@@ -167,3 +167,16 @@ def test_dump_does_not_download(tmp_path, monkeypatch):
     loaded = load("Be", 0, 1, dataset="gaussian", datapath=str(tmp_path), remotepath=None)
     assert np.allclose(loaded._data.dens_tot, sp._data.dens_tot)
 
+
+@pytest.mark.parametrize("log", [False, True])
+@pytest.mark.parametrize("deriv", [0, 1, 2])
+def test_density_spline_at_a_single_point(log, deriv):
+    r"""A spline can be evaluated at one point given as a number, as at an array of points."""
+    from atomdb.species import DensitySpline
+
+    x = np.linspace(0.0, 5.0, 50)
+    spline = DensitySpline(x, np.exp(-x), log=log)
+    expected = spline(np.array([1.0, 6.0]), deriv=deriv)
+    np.testing.assert_allclose(np.ravel(spline(1.0, deriv=deriv)), expected[:1])
+    np.testing.assert_allclose(np.ravel(spline(6.0, deriv=deriv)), expected[1:])
+    assert expected[1] == 0.0
